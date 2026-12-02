@@ -169,12 +169,97 @@ def render_table(df: pd.DataFrame, max_height: int = 340) -> None:
     st.markdown(f'<div class="tbl-wrap" style="max-height:{max_height}px">{html_tbl}</div>', unsafe_allow_html=True)
 
 
+def assign_region(name: str) -> str:
+    """Kelompokkan nama stasiun OpenAQ ID ke wilayah/region geografis Indonesia."""
+    n = str(name).lower()
+    if any(k in n for k in ["palembang", "usu"]):
+        return "Sumatera"
+    if any(
+        k in n
+        for k in [
+            "jakarta",
+            "depok",
+            "bogor",
+            "marunda",
+            "griya tugu",
+            "qoryah",
+            "satyabhakti",
+            "casablanca",
+        ]
+    ):
+        return "Jabodetabek"
+    if any(k in n for k in ["yogyakarta", "wedomartani"]):
+        return "DIY & Jateng"
+    if any(
+        k in n
+        for k in [
+            "bali",
+            "ubud",
+            "tabanan",
+            "canggu",
+            "denpasar",
+            "uluwatu",
+            "kerobokan",
+            "pererenan",
+            "seseh",
+            "bingin",
+            "beraban",
+            "cemagi",
+            "kedungu",
+            "pejeng",
+            "kuwum",
+            "suluban",
+            "umalas",
+            "bumbak",
+            "sibang",
+            "nyanyi",
+            "nyambu",
+            "gangga",
+            "buduk",
+            "drupadi",
+            "pejaten",
+            "balangan",
+            "kaba kaba",
+            "tibubeneng",
+            "abasan",
+            "bindu",
+            "kulat",
+            "pigstone",
+            "namaskar",
+            "padang2",
+            "madas",
+            "pantai",
+            "subak",
+            "uma lambing",
+            "kerambitan",
+            "petemon",
+            "umah gudang",
+            "cactus",
+            "shiva",
+            "fuego",
+            "malaikat",
+            "bekisar",
+            "patung bayi",
+            "cafe laut",
+            "tepi sungai",
+            "community park",
+            "kdg village",
+            "melali",
+            "souphoria",
+            "zest",
+        ]
+    ):
+        return "Bali"
+    return "Lainnya / Anomali Tag"
+
+
 @st.cache_data
 def load_clean_data() -> pd.DataFrame:
     df = pd.read_csv(CLEAN_CSV)
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
     df["hour_wib"] = (df["hour_utc"].astype(int) + 7) % 24
     df["status_label"] = df["label"].map({0.0: "Baik", 1.0: "Tidak Sehat"})
+    df["region"] = df["location_name"].map(assign_region)
     return df
 
 
@@ -215,10 +300,24 @@ def main():
     # --- Sidebar ---
     with st.sidebar:
         st.markdown("### Filter Pemantauan")
-        stations = sorted(df_all["location_name"].dropna().unique().tolist())
+        regions = ["Semua Region"] + sorted(df_all["region"].unique().tolist())
+        selected_region = st.selectbox("Region / Wilayah", options=regions, index=0)
+
+        if selected_region == "Semua Region":
+            avail_stations = sorted(df_all["location_name"].dropna().unique().tolist())
+            all_label = "Semua Stasiun (83 Stasiun)"
+        else:
+            avail_stations = sorted(
+                df_all.loc[df_all["region"] == selected_region, "location_name"]
+                .dropna()
+                .unique()
+                .tolist()
+            )
+            all_label = f"Semua Stasiun {selected_region} ({len(avail_stations)})"
+
         selected_station = st.selectbox(
-            "Wilayah / Stasiun",
-            options=["Seluruh Indonesia (83 Stasiun)"] + stations,
+            "Stasiun Pemantauan",
+            options=[all_label] + avail_stations,
             index=0,
         )
         param_choice = st.radio(
@@ -236,8 +335,11 @@ def main():
         st.caption("Batas Tidak Sehat (t+1): PM2.5 > 35.4 µg/m³ atau PM10 > 50.0 µg/m³.")
 
     df_filtered = df_all.copy()
-    is_national = selected_station == "Seluruh Indonesia (83 Stasiun)"
-    if not is_national:
+    if selected_region != "Semua Region":
+        df_filtered = df_filtered[df_filtered["region"] == selected_region]
+
+    is_aggregate = selected_station == all_label
+    if not is_aggregate:
         df_filtered = df_filtered[df_filtered["location_name"] == selected_station]
 
     df_filtered = df_filtered[
@@ -283,9 +385,9 @@ def main():
         if total_rows == 0:
             st.warning("Tidak ada data pada rentang tanggal yang dipilih.")
         else:
-            if is_national:
+            if is_aggregate:
                 ts_df = df_filtered.set_index("timestamp")[param_choice].resample("1D").mean().reset_index()
-                ts_title = f"Rata-Rata Harian {param_choice.upper()} — Agregat Nasional"
+                ts_title = f"Rata-Rata Harian {param_choice.upper()} — {selected_station}"
             else:
                 ts_df = df_filtered.sort_values("timestamp")[["timestamp", param_choice]]
                 ts_title = f"Deret Waktu Per Jam {param_choice.upper()} — {selected_station}"
@@ -349,10 +451,65 @@ def main():
 
     # ==================== TAB 2: PERINGKAT STASIUN (SPARK SQL) ====================
     with tab2:
+        # 1. Perbandingan Antar-Region (agregasi makro)
+        reg_summary = (
+            df_all.groupby("region", as_index=False)
+            .agg(
+                jumlah_stasiun=("location_id", "nunique"),
+                total_jam=("pm25", "count"),
+                avg_pm25=("pm25", "mean"),
+                unhealthy_pct=("is_unhealthy_t", lambda s: s.mean() * 100.0),
+            )
+            .sort_values("avg_pm25", ascending=False)
+        )
+        col_r1, col_r2 = st.columns(2)
+        with col_r1:
+            fig_reg_pm = go.Figure(
+                go.Bar(
+                    x=reg_summary["region"],
+                    y=reg_summary["avg_pm25"],
+                    marker_color=PALETTE["blue"],
+                    text=[f"{v:.1f}" for v in reg_summary["avg_pm25"]],
+                    textposition="outside",
+                    customdata=reg_summary[["jumlah_stasiun", "total_jam"]].values,
+                    hovertemplate="<b>%{x}</b><br>Rata-rata PM2.5: %{y:.2f} µg/m³<br>%{customdata[0]} stasiun (%{customdata[1]:,} jam)<extra></extra>",
+                )
+            )
+            fig_reg_pm.add_hline(y=THRESHOLD_PM25, line_dash="dash", line_color=PALETTE["red"])
+            fig_reg_pm.update_yaxes(title_text="Rata-Rata PM2.5 (µg/m³)", range=[0, reg_summary["avg_pm25"].max() * 1.2])
+            st.plotly_chart(style_fig(fig_reg_pm, "Rata-Rata PM2.5 per Region", height=350), use_container_width=True)
+
+        with col_r2:
+            fig_reg_pct = go.Figure(
+                go.Bar(
+                    x=reg_summary["region"],
+                    y=reg_summary["unhealthy_pct"],
+                    marker_color=PALETTE["amber"],
+                    text=[f"{v:.1f}%" for v in reg_summary["unhealthy_pct"]],
+                    textposition="outside",
+                    customdata=reg_summary[["jumlah_stasiun", "total_jam"]].values,
+                    hovertemplate="<b>%{x}</b><br>Jam Tidak Sehat: %{y:.1f}%<br>%{customdata[0]} stasiun (%{customdata[1]:,} jam)<extra></extra>",
+                )
+            )
+            fig_reg_pct.update_yaxes(title_text="Jam Tidak Sehat (%)", range=[0, 100])
+            st.plotly_chart(style_fig(fig_reg_pct, "Proporsi Jam Tidak Sehat per Region", height=350), use_container_width=True)
+
+        st.divider()
+        min_hours = st.slider(
+            "Filter Minimal Jam Tercatat (mencegah bias stasiun berdurasi pendek seperti 19 jam):",
+            min_value=0,
+            max_value=3000,
+            value=500,
+            step=100,
+        )
+
         if df_spatial is not None and df_extreme is not None:
+            sp_valid = df_spatial[df_spatial["total_hours"] >= min_hours].copy()
+            ex_valid = df_extreme[df_extreme["total_hours"] >= min_hours].copy()
+
             col_s1, col_s2 = st.columns(2)
             with col_s1:
-                top10_sp = df_spatial.head(10).iloc[::-1]
+                top10_sp = sp_valid.head(10).iloc[::-1]
                 fig_sp = go.Figure(
                     go.Bar(
                         x=top10_sp["avg_pm25"],
@@ -366,11 +523,11 @@ def main():
                     )
                 )
                 fig_sp.add_vline(x=THRESHOLD_PM25, line_dash="dash", line_color="#e2e8f0")
-                fig_sp.update_xaxes(title_text="Rata-Rata PM2.5 (µg/m³)", range=[0, top10_sp["avg_pm25"].max() * 1.15])
-                st.plotly_chart(style_fig(fig_sp, "10 Stasiun dengan Rata-Rata PM2.5 Tertinggi", height=420), use_container_width=True)
+                fig_sp.update_xaxes(title_text="Rata-Rata PM2.5 (µg/m³)", range=[0, max(top10_sp["avg_pm25"].max(), 1) * 1.15])
+                st.plotly_chart(style_fig(fig_sp, f"Top 10 Stasiun Rata-Rata PM2.5 Tertinggi (≥ {min_hours} jam)", height=420), use_container_width=True)
 
             with col_s2:
-                top10_ex = df_extreme.head(10).iloc[::-1]
+                top10_ex = ex_valid.head(10).iloc[::-1]
                 fig_ex = go.Figure(
                     go.Bar(
                         x=top10_ex["unhealthy_pct"],
@@ -384,10 +541,10 @@ def main():
                     )
                 )
                 fig_ex.update_xaxes(title_text="% dari Total Jam Aktif Stasiun", range=[0, 115])
-                st.plotly_chart(style_fig(fig_ex, "10 Stasiun Paling Sering Tidak Sehat (% Total Jam Aktif)", height=420), use_container_width=True)
+                st.plotly_chart(style_fig(fig_ex, f"Top 10 Stasiun Paling Sering Tidak Sehat (≥ {min_hours} jam)", height=420), use_container_width=True)
 
-            st.markdown("#### Tabel Ringkasan Spasial (Output Spark SQL)")
-            render_table(df_spatial, max_height=320)
+            st.markdown(f"#### Tabel Ringkasan Spasial ({len(sp_valid)} Stasiun dengan ≥ {min_hours} jam)")
+            render_table(sp_valid, max_height=320)
 
     # ==================== TAB 3: EVALUASI MODEL (MLLIB) ====================
     with tab3:
