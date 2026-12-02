@@ -29,26 +29,26 @@ big-data-final-project/
 │       ├── air_quality_clean.csv         # Data bersih hasil pivot & label t+1 (175.422 baris)
 │       ├── scalability_metrics.csv       # Hasil uji skala LinearSVC (25%, 50%, 100%)
 │       ├── model_comparison.csv          # Perbandingan LinearSVC vs LR vs RF vs GBT
+│       ├── horizon_metrics.csv           # Hasil uji multi-horizon (t+1, t+3, t+6, t+24 jam)
 │       └── eda/                          # Output 3 query Spark SQL (spatial, temporal, extreme)
 ├── notebooks/
 │   └── AirQuality_BigData_Pipeline.ipynb # Notebook ala Google Colab (sudah dieksekusi + grafik)
 ├── reports/
-│   └── figures/                          # 5 grafik PNG resolusi 300 DPI siap masuk artikel
-├── scripts/
-│   ├── hdfs_upload.sh                    # Upload dataset mentah ke HDFS
-│   └── run_pipeline.sh                   # Orkestrasi pipeline Spark
+│   └── figures/                          # 6 grafik PNG resolusi 300 DPI siap masuk artikel
 ├── src/
 │   ├── config.py                         # Konfigurasi terpusat (API, HDFS, ambang batas ISPU)
+│   ├── dashboard/
+│   │   └── app.py                        # Web Dashboard Interaktif (Streamlit + Plotly)
 │   ├── ingestion/
 │   │   └── ingest_openaq.py              # Akuisisi data per jam OpenAQ API v3
 │   ├── spark/
 │   │   ├── utils.py                      # Helper SparkSession
 │   │   ├── preprocessing_eda.py          # Pivot, cleaning, fitur lag, label t+1, & Spark SQL EDA
-│   │   └── mllib_pipeline.py             # LinearSVC skalabilitas + perbandingan 4 model + MongoDB
+│   │   └── mllib_pipeline.py             # Skalabilitas, perbandingan 4 model, & multi-horizon
 │   ├── storage/
 │   │   └── mongo_sink.py                 # Simpan & baca sampel prediksi JSON ke MongoDB
 │   └── visualization/
-│       └── generate_charts.py            # Generator 5 grafik PNG 300 DPI
+│       └── generate_charts.py            # Generator 6 grafik PNG 300 DPI
 ├── docker-compose.yml                    # Cluster terisolasi: Hadoop, Spark, & MongoDB (port 2xxxx)
 ├── .env.example                          # Template environment variables
 ├── .gitignore
@@ -151,10 +151,14 @@ docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://
 
 # 2. Perbandingan 4 Algoritma Spark MLlib (LinearSVC, LogisticRegression, RandomForest, GBTClassifier)
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --compare --skip-scalability
+
+# 3. Uji Multi-Horizon Prediksi (t+1, t+3, t+6, t+24 jam)
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --horizons 1 3 6 24 --skip-scalability
 ```
 Hasil otomatis tersimpan ke HDFS (`/user/kelompok8/air_quality/results/`) **dan** lokal:
 * [data/processed/scalability_metrics.csv](data/processed/scalability_metrics.csv)
 * [data/processed/model_comparison.csv](data/processed/model_comparison.csv)
+* [data/processed/horizon_metrics.csv](data/processed/horizon_metrics.csv)
 
 **Verifikasi data di MongoDB:**
 ```powershell
@@ -204,6 +208,14 @@ docker compose down
 | **`LogisticRegression`** | **2.779** | 0.8922 | 0.8918 | 0.8922 | 0.8915 |
 | **`RandomForest`** | 11.427 | 0.9010 | 0.9009 | 0.9010 | 0.9009 |
 | **`GBTClassifier`** | 19.379 | **0.9014** | **0.9012** | **0.9014** | **0.9013** |
+
+### C. Uji Multi-Horizon (`t+1`, `t+3`, `t+6`, `t+24` Jam)
+| Horizon | Model | Waktu (s) | Accuracy | F1-Score |
+| :---: | :--- | :---: | :---: | :---: |
+| **$t+1$ jam** | `LinearSVC` / `RandomForest` | 107.44 / 51.99 | **0.8863** / **0.8998** | **0.8849** / **0.8997** |
+| **$t+3$ jam** | `LinearSVC` / `RandomForest` | 50.91 / 51.43 | 0.7937 / 0.8298 | 0.7874 / 0.8288 |
+| **$t+6$ jam** | `LinearSVC` / `RandomForest` | 98.71 / 48.34 | 0.7204 / 0.7902 | 0.6983 / 0.7871 |
+| **$t+24$ jam (besok)** | `LinearSVC` / `RandomForest` | 64.76 / 48.91 | **0.7737** / **0.7914** | **0.7633** / **0.7901** |
 
 ---
 
