@@ -186,6 +186,35 @@ def plot_model_comparison(out_dir: str) -> str:
     return out_path
 
 
+def plot_multi_horizon(out_dir: str) -> str | None:
+    """Gambar 6: Uji Degradasi Performa Multi-Horizon (t+1, t+3, t+6, t+24 jam)."""
+    h_csv = os.path.join(LOCAL_PROCESSED_DIR, "horizon_metrics.csv")
+    if not os.path.exists(h_csv):
+        return None
+    df_h = pd.read_csv(h_csv)
+
+    fig, ax = plt.subplots(figsize=(8.5, 4.4))
+    for model_name, color, marker in [("LinearSVC", "#2563eb", "o"), ("RandomForest", "#f59e0b", "s")]:
+        sub = df_h[df_h["model"] == model_name].sort_values("horizon_hours")
+        x_lbl = [f"t+{int(h)} jam" for h in sub["horizon_hours"]]
+        y_val = sub["accuracy"] * 100
+        ax.plot(x_lbl, y_val, marker=marker, linewidth=2.3, color=color, label=model_name)
+        for xi, yi in zip(x_lbl, y_val):
+            ax.text(xi, yi + 0.7, f"{yi:.1f}%", ha="center", va="bottom", fontsize=8.5, color=color)
+
+    ax.set_title("Perbandingan Akurasi Multi-Horizon (t+1, t+3, t+6, t+24 Jam)", fontweight="bold")
+    ax.set_ylabel("Accuracy (%)")
+    ax.set_ylim(68, 94)
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.5)
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig6_multi_horizon.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def main():
     os.makedirs(FIGURES_DIR, exist_ok=True)
     setup_style()
@@ -195,9 +224,11 @@ def main():
         plot_eda_diurnal(FIGURES_DIR),
         plot_scalability(FIGURES_DIR),
         plot_model_comparison(FIGURES_DIR),
+        plot_multi_horizon(FIGURES_DIR),
     ]
     for p in generated:
-        print("Generated:", p)
+        if p:
+            print("Generated:", p)
 
 
 if __name__ == "__main__":

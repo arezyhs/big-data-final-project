@@ -128,6 +128,7 @@ CLEAN_CSV = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.csv")
 EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
 SCALABILITY_CSV = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
 COMPARISON_CSV = os.path.join(LOCAL_PROCESSED_DIR, "model_comparison.csv")
+HORIZON_CSV = os.path.join(LOCAL_PROCESSED_DIR, "horizon_metrics.csv")
 
 PALETTE = {
     "teal": "#14b8a6",
@@ -296,6 +297,7 @@ def main():
     df_extreme = load_csv(os.path.join(EDA_DIR, "eda_extreme.csv"))
     df_scale = load_csv(SCALABILITY_CSV)
     df_comp = load_csv(COMPARISON_CSV)
+    df_horizon = load_csv(HORIZON_CSV)
 
     # --- Sidebar ---
     with st.sidebar:
@@ -603,6 +605,26 @@ def main():
                 st.plotly_chart(style_fig(fig_t, "Waktu Eksekusi Training + Evaluasi (100% Data)", height=360), use_container_width=True)
 
             render_table(df_comp, max_height=220)
+
+        if df_horizon is not None:
+            st.divider()
+            fig_h = go.Figure()
+            for model_name, color in [("LinearSVC", PALETTE["teal"]), ("RandomForest", PALETTE["amber"])]:
+                sub = df_horizon[df_horizon["model"] == model_name].sort_values("horizon_hours")
+                fig_h.add_trace(
+                    go.Scatter(
+                        x=[f"t+{int(h)} jam" for h in sub["horizon_hours"]],
+                        y=(sub["accuracy"] * 100).round(2),
+                        mode="lines+markers+text",
+                        name=f"{model_name} (Accuracy %)",
+                        line=dict(color=color, width=2.5),
+                        text=[f"{v*100:.1f}%" for v in sub["accuracy"]],
+                        textposition="top center",
+                    )
+                )
+            fig_h.update_yaxes(title_text="Accuracy (%)", range=[65, 95])
+            st.plotly_chart(style_fig(fig_h, "Uji Multi-Horizon Prediksi (t+1, t+3, t+6, t+24 Jam)", height=380), use_container_width=True)
+            render_table(df_horizon, max_height=260)
 
     # ==================== TAB 4: DATA & BASIS DATA ====================
     with tab4:

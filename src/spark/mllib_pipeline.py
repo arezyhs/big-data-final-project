@@ -15,6 +15,7 @@ from pyspark.ml.classification import (
 )
 from pyspark.ml.evaluation import MulticlassClassificationEvaluator
 from pyspark.ml.feature import StandardScaler, VectorAssembler
+from pyspark.sql import Window
 from pyspark.sql import functions as F
 
 from src.config import (
@@ -58,6 +59,13 @@ def parse_args():
         "--skip-scalability",
         action="store_true",
         help="Lewati uji skala 25/50/100%% (berguna saat hanya menjalankan --compare).",
+    )
+    parser.add_argument(
+        "--horizons",
+        nargs="+",
+        type=int,
+        default=[],
+        help="Uji multi-horizon (jam ke depan), misal: --horizons 1 3 6 24",
     )
     return parser.parse_args()
 
@@ -176,6 +184,59 @@ def run_model_comparison(df_clean, feature_cols: list[str]) -> list[dict]:
     return results
 
 
+def run_multi_horizon(df_clean, feature_cols: list[str], horizons: list[int]) -> list[dict]:
+    """Uji degradasi performa LinearSVC & RandomForest pada berbagai horizon (t+1, t+3, t+6, t+24)."""
+    window_spec = Window.partitionBy("location_id").orderBy("timestamp")
+    assembler = VectorAssembler(
+        inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
+    )
+    scaler = StandardScaler(
+        inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True
+    )
+
+    results = []
+    for h in sorted(horizons):
+        df_h = (
+            df_clean.withColumn("label", F.lead("is_unhealthy_t", h).over(window_spec))
+            .filter(F.col("label").isNotNull())
+            .cache()
+        )
+        row_count = df_h.count()
+        train_df, test_df = df_h.randomSplit([0.8, 0.2], seed=42)
+        train_df = train_df.cache()
+        test_df = test_df.cache()
+
+        models = [
+            ("LinearSVC", LinearSVC(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1)),
+            ("RandomForest", RandomForestClassifier(featuresCol="scaled_features", labelCol="label", numTrees=50, maxDepth=8, seed=42)),
+        ]
+        for name, clf in models:
+            print(f"\n--- Multi-Horizon t+{h} jam | Model: {name} ---")
+            pipeline = Pipeline(stages=[assembler, scaler, clf])
+            start_time = time.perf_counter()
+            model = pipeline.fit(train_df)
+            preds = model.transform(test_df).cache()
+            _ = preds.count()
+            elapsed_sec = round(time.perf_counter() - start_time, 3)
+
+            metrics = evaluate_predictions(preds)
+            row = {
+                "horizon_hours": h,
+                "model": name,
+                "rows": row_count,
+                "execution_time_s": elapsed_sec,
+                **metrics,
+            }
+            results.append(row)
+            print(row)
+            preds.unpersist()
+
+        train_df.unpersist()
+        test_df.unpersist()
+        df_h.unpersist()
+    return results
+
+
 def main():
     args = parse_args()
     input_path = args.input or (
@@ -233,6 +294,22 @@ def main():
                 spark.createDataFrame(comp_rows).coalesce(1).write.mode("overwrite").option(
                     "header", True
                 ).csv(f"{results_dir}/model_comparison")
+
+        if args.horizons:
+            h_rows = run_multi_horizon(df_clean, feature_cols, args.horizons)
+            df_h = pd.DataFrame(h_rows)
+            print("\n=== RINGKASAN UJI MULTI-HORIZON (t+h JAM) ===")
+            print(df_h.to_string(index=False))
+
+            os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
+            local_h_path = os.path.join(LOCAL_PROCESSED_DIR, "horizon_metrics.csv")
+            df_h.to_csv(local_h_path, index=False)
+            print(f"Hasil multi-horizon tersimpan di: {local_h_path}")
+
+            if not args.local:
+                spark.createDataFrame(h_rows).coalesce(1).write.mode("overwrite").option(
+                    "header", True
+                ).csv(f"{results_dir}/horizon_metrics")
 
         if args.save_mongo and last_predictions is not None:
             from src.storage.mongo_sink import read_sample_predictions, save_predictions_to_mongo
