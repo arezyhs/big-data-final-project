@@ -1,11 +1,18 @@
 """Spark MLlib Pipeline: VectorAssembler, StandardScaler, LinearSVC, & Uji Skalabilitas."""
 
+from __future__ import annotations
+
 import argparse
 import os
 import time
 import pandas as pd
 from pyspark.ml import Pipeline
-from pyspark.ml.classification import LinearSVC
+from pyspark.ml.classification import (
+    GBTClassifier,
+    LinearSVC,
+    LogisticRegression,
+    RandomForestClassifier,
+)
 from pyspark.ml.evaluation import MulticlassClassificationEvaluator
 from pyspark.ml.feature import StandardScaler, VectorAssembler
 from pyspark.sql import functions as F
@@ -41,6 +48,16 @@ def parse_args():
         "--save-mongo",
         action="store_true",
         help="Simpan sampel hasil prediksi skenario 100%% ke MongoDB.",
+    )
+    parser.add_argument(
+        "--compare",
+        action="store_true",
+        help="Bandingkan LinearSVC dengan LogisticRegression, RandomForest, dan GBTClassifier.",
+    )
+    parser.add_argument(
+        "--skip-scalability",
+        action="store_true",
+        help="Lewati uji skala 25/50/100%% (berguna saat hanya menjalankan --compare).",
     )
     return parser.parse_args()
 
@@ -110,6 +127,55 @@ def run_experiment(df_clean, feature_cols: list[str], fraction: float):
     return result, predictions
 
 
+def run_model_comparison(df_clean, feature_cols: list[str]) -> list[dict]:
+    """Bandingkan LinearSVC vs LogisticRegression, RandomForest, dan GBTClassifier (100% data)."""
+    train_df, test_df = df_clean.randomSplit([0.8, 0.2], seed=42)
+    train_df = train_df.cache()
+    test_df = test_df.cache()
+    train_rows = train_df.count()
+    test_rows = test_df.count()
+
+    assembler = VectorAssembler(
+        inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
+    )
+    scaler = StandardScaler(
+        inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True
+    )
+
+    classifiers = [
+        ("LinearSVC", LinearSVC(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1)),
+        ("LogisticRegression", LogisticRegression(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.01)),
+        ("RandomForest", RandomForestClassifier(featuresCol="scaled_features", labelCol="label", numTrees=50, maxDepth=8, seed=42)),
+        ("GBTClassifier", GBTClassifier(featuresCol="scaled_features", labelCol="label", maxIter=30, maxDepth=5, seed=42)),
+    ]
+
+    results = []
+    for name, clf in classifiers:
+        print(f"\n--- Melatih & Evaluasi Model: {name} ---")
+        pipeline = Pipeline(stages=[assembler, scaler, clf])
+        start_time = time.perf_counter()
+        model = pipeline.fit(train_df)
+        preds = model.transform(test_df).cache()
+        _ = preds.count()
+        elapsed_sec = round(time.perf_counter() - start_time, 3)
+
+        metrics = evaluate_predictions(preds)
+        row = {
+            "model": name,
+            "train_rows": train_rows,
+            "test_rows": test_rows,
+            "execution_time_s": elapsed_sec,
+            **metrics,
+        }
+        results.append(row)
+        print(row)
+        preds.unpersist()
+
+    train_df.unpersist()
+    test_df.unpersist()
+    return results
+
+
 def main():
     args = parse_args()
     input_path = args.input or (
@@ -130,26 +196,43 @@ def main():
 
         experiment_rows = []
         last_predictions = None
-        for frac in sorted(args.fractions):
-            print(f"\n--- Menjalankan Uji Skalabilitas: {int(frac * 100)}% ---")
-            res, preds = run_experiment(df_clean, feature_cols, frac)
-            experiment_rows.append(res)
-            last_predictions = preds
-            print(res)
+        if not args.skip_scalability:
+            for frac in sorted(args.fractions):
+                print(f"\n--- Menjalankan Uji Skalabilitas: {int(frac * 100)}% ---")
+                res, preds = run_experiment(df_clean, feature_cols, frac)
+                experiment_rows.append(res)
+                last_predictions = preds
+                print(res)
 
-        df_summary = pd.DataFrame(experiment_rows)
-        print("\n=== RINGKASAN HASIL EKSPERIMEN SKALABILITAS ===")
-        print(df_summary.to_string(index=False))
+            df_summary = pd.DataFrame(experiment_rows)
+            print("\n=== RINGKASAN HASIL EKSPERIMEN SKALABILITAS ===")
+            print(df_summary.to_string(index=False))
 
-        os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
-        local_summary_path = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
-        df_summary.to_csv(local_summary_path, index=False)
-        print(f"Ringkasan lokal tersimpan di: {local_summary_path}")
+            os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
+            local_summary_path = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
+            df_summary.to_csv(local_summary_path, index=False)
+            print(f"Ringkasan lokal tersimpan di: {local_summary_path}")
 
-        if not args.local:
-            spark.createDataFrame(experiment_rows).coalesce(1).write.mode("overwrite").option(
-                "header", True
-            ).csv(f"{results_dir}/scalability_metrics")
+            if not args.local:
+                spark.createDataFrame(experiment_rows).coalesce(1).write.mode("overwrite").option(
+                    "header", True
+                ).csv(f"{results_dir}/scalability_metrics")
+
+        if args.compare:
+            comp_rows = run_model_comparison(df_clean, feature_cols)
+            df_comp = pd.DataFrame(comp_rows)
+            print("\n=== RINGKASAN PERBANDINGAN ALGORITMA (SPARK MLLIB) ===")
+            print(df_comp.to_string(index=False))
+
+            os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
+            local_comp_path = os.path.join(LOCAL_PROCESSED_DIR, "model_comparison.csv")
+            df_comp.to_csv(local_comp_path, index=False)
+            print(f"Perbandingan model lokal tersimpan di: {local_comp_path}")
+
+            if not args.local:
+                spark.createDataFrame(comp_rows).coalesce(1).write.mode("overwrite").option(
+                    "header", True
+                ).csv(f"{results_dir}/model_comparison")
 
         if args.save_mongo and last_predictions is not None:
             from src.storage.mongo_sink import read_sample_predictions, save_predictions_to_mongo

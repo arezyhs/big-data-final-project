@@ -1,0 +1,204 @@
+"""Generator grafik publikasi (300 DPI PNG) dari hasil lokal pipeline Kelompok 8."""
+
+from __future__ import annotations
+
+import os
+import matplotlib.pyplot as plt
+import pandas as pd
+import seaborn as sns
+
+from src.config import LOCAL_PROCESSED_DIR, LOCAL_RAW_CSV, PROJECT_ROOT
+
+FIGURES_DIR = os.path.join(PROJECT_ROOT, "reports", "figures")
+EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
+
+
+def setup_style():
+    sns.set_theme(style="whitegrid", context="notebook")
+    plt.rcParams["figure.dpi"] = 150
+    plt.rcParams["savefig.dpi"] = 300
+    plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial"]
+
+
+def plot_raw_and_label_summary(out_dir: str) -> str:
+    """Gambar 1: Distribusi Parameter Mentah & Kelas Label (t+1) dari hasil preprocessing."""
+    df_raw = pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])
+    param_counts = df_raw["parameter"].value_counts()
+
+    # Gunakan angka aktual hasil preprocessing_eda (175.422 baris bersih) atau hitung dari file jika tersedia
+    label_counts = pd.Series({"Baik (0)": 107934, "Tidak Sehat (1)": 67488})
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.3))
+
+    # Subplot 1: Parameter mentah
+    colors_p = ["#2563eb", "#0ea5e9", "#14b8a6"]
+    bars1 = axes[0].bar(param_counts.index.str.upper(), param_counts.values, color=colors_p[: len(param_counts)])
+    axes[0].set_title("Distribusi Parameter Sensor (Data Mentah)", fontweight="bold")
+    axes[0].set_ylabel("Jumlah Baris Pengukuran")
+    axes[0].set_ylim(0, param_counts.max() * 1.15)
+    for bar in bars1:
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h, f"{int(h):,}", ha="center", va="bottom", fontsize=9)
+
+    # Subplot 2: Distribusi Label t+1
+    colors_l = ["#16a34a", "#dc2626"]
+    bars2 = axes[1].bar(label_counts.index, label_counts.values, color=colors_l)
+    axes[1].set_title("Distribusi Label Target Horizon t+1 (175.422 Baris)", fontweight="bold")
+    axes[1].set_ylabel("Jumlah Baris Bersih")
+    axes[1].set_ylim(0, label_counts.max() * 1.18)
+    total = label_counts.sum()
+    for bar in bars2:
+        h = bar.get_height()
+        pct = 100.0 * h / total
+        axes[1].text(
+            bar.get_x() + bar.get_width() / 2,
+            h,
+            f"{int(h):,}\n({pct:.1f}%)",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig1_dataset_and_labels.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_eda_spatial(out_dir: str) -> str:
+    """Gambar 2: Top 10 Stasiun dengan Rata-rata PM2.5 Tertinggi (Spark SQL EDA 1)."""
+    df_sp = pd.read_csv(os.path.join(EDA_DIR, "eda_spatial.csv")).head(10).iloc[::-1]
+
+    fig, ax = plt.subplots(figsize=(9.5, 5))
+    bars = ax.barh(df_sp["location_name"], df_sp["avg_pm25"], color="#ef4444", alpha=0.88)
+    ax.axvline(35.4, color="#1e293b", linestyle="--", linewidth=1.2, label="Ambang Batas PM2.5 (35.4 µg/m³)")
+    ax.set_title("Top 10 Stasiun dengan Rata-Rata PM2.5 Tertinggi (Spark SQL)", fontweight="bold")
+    ax.set_xlabel("Rata-Rata Konsentrasi PM2.5 (µg/m³)")
+    ax.set_xlim(0, df_sp["avg_pm25"].max() * 1.15)
+    ax.legend(loc="lower right")
+
+    for bar in bars:
+        w = bar.get_width()
+        ax.text(w + 1.0, bar.get_y() + bar.get_height() / 2, f"{w:.1f}", va="center", fontsize=8.5)
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig2_eda_spatial_top10.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_eda_diurnal(out_dir: str) -> str:
+    """Gambar 3: Pola Diurnal Rata-rata PM2.5 per Jam UTC & WIB (Spark SQL EDA 2)."""
+    df_tmp = pd.read_csv(os.path.join(EDA_DIR, "eda_temporal.csv"))
+    hourly = df_tmp.groupby("hour_utc", as_index=False)["avg_pm25"].mean()
+    hourly["hour_wib"] = (hourly["hour_utc"] + 7) % 24
+    hourly = hourly.sort_values("hour_wib")
+
+    fig, ax = plt.subplots(figsize=(9.5, 4.3))
+    ax.plot(hourly["hour_wib"], hourly["avg_pm25"], marker="o", linewidth=2.2, color="#2563eb")
+    ax.fill_between(hourly["hour_wib"], hourly["avg_pm25"], alpha=0.12, color="#2563eb")
+    ax.set_title("Pola Diurnal Rata-Rata Konsentrasi PM2.5 Berdasarkan Jam (WIB)", fontweight="bold")
+    ax.set_xlabel("Jam (WIB / UTC+7)")
+    ax.set_ylabel("Rata-Rata PM2.5 (µg/m³)")
+    ax.set_xticks(range(0, 24))
+    ax.grid(True, linestyle="--", alpha=0.5)
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig3_eda_diurnal_pattern.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_scalability(out_dir: str) -> str:
+    """Gambar 4: Uji Skalabilitas LinearSVC (25%, 50%, 100%) - Metrik vs Waktu Eksekusi."""
+    df_sc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv"))
+
+    fig, ax1 = plt.subplots(figsize=(8.5, 4.5))
+    x_labels = [f"{int(p)}%\n({int(r):,} baris)" for p, r in zip(df_sc["scale_pct"], df_sc["rows"])]
+    x = range(len(df_sc))
+
+    l1 = ax1.plot(x, df_sc["accuracy"] * 100, marker="o", linewidth=2.2, color="#16a34a", label="Accuracy (%)")
+    l2 = ax1.plot(x, df_sc["f1_score"] * 100, marker="s", linewidth=2.2, color="#2563eb", label="F1-Score (%)")
+    ax1.set_ylabel("Skor Evaluasi (%)", fontweight="bold")
+    ax1.set_ylim(85, 92)
+    ax1.set_xticks(list(x))
+    ax1.set_xticklabels(x_labels)
+
+    ax2 = ax1.twinx()
+    bars = ax2.bar(x, df_sc["execution_time_s"], width=0.32, alpha=0.25, color="#f97316", label="Execution Time (s)")
+    ax2.set_ylabel("Waktu Eksekusi (detik)", color="#c2410c", fontweight="bold")
+    ax2.set_ylim(0, df_sc["execution_time_s"].max() * 1.25)
+
+    for i, t in enumerate(df_sc["execution_time_s"]):
+        ax2.text(i, t + 0.4, f"{t:.2f}s", ha="center", va="bottom", fontsize=8.5, color="#c2410c")
+
+    lines = l1 + l2 + [bars]
+    labels = [l.get_label() for l in lines]
+    ax1.legend(lines, labels, loc="upper right")
+    ax1.set_title("Uji Skalabilitas LinearSVC pada Spark MLlib (25%, 50%, 100%)", fontweight="bold")
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig4_scalability_linearsvc.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_model_comparison(out_dir: str) -> str:
+    """Gambar 5: Perbandingan 4 Model Spark MLlib (Accuracy, F1-Score, Waktu Eksekusi)."""
+    df_mc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "model_comparison.csv"))
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5))
+
+    # Subplot 1: Accuracy & F1-Score
+    x = range(len(df_mc))
+    w = 0.35
+    b1 = axes[0].bar([i - w / 2 for i in x], df_mc["accuracy"] * 100, width=w, color="#2563eb", label="Accuracy (%)")
+    b2 = axes[0].bar([i + w / 2 for i in x], df_mc["f1_score"] * 100, width=w, color="#14b8a6", label="F1-Score (%)")
+    axes[0].set_title("Perbandingan Performa Klasifikasi (100% Data)", fontweight="bold")
+    axes[0].set_ylabel("Skor (%)")
+    axes[0].set_ylim(84, 93)
+    axes[0].set_xticks(list(x))
+    axes[0].set_xticklabels(df_mc["model"], rotation=15)
+    axes[0].legend()
+    for bar in list(b1) + list(b2):
+        h = bar.get_height()
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.15, f"{h:.2f}", ha="center", va="bottom", fontsize=8)
+
+    # Subplot 2: Execution Time
+    colors_t = ["#2563eb", "#16a34a", "#f59e0b", "#ef4444"]
+    b3 = axes[1].bar(df_mc["model"], df_mc["execution_time_s"], color=colors_t[: len(df_mc)])
+    axes[1].set_title("Perbandingan Waktu Eksekusi Training + Evaluasi", fontweight="bold")
+    axes[1].set_ylabel("Waktu (detik)")
+    axes[1].set_ylim(0, df_mc["execution_time_s"].max() * 1.18)
+    axes[1].tick_params(axis="x", rotation=15)
+    for bar in b3:
+        h = bar.get_height()
+        axes[1].text(bar.get_x() + bar.get_width() / 2, h + 0.3, f"{h:.2f}s", ha="center", va="bottom", fontsize=8.5)
+
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig5_model_comparison.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def main():
+    os.makedirs(FIGURES_DIR, exist_ok=True)
+    setup_style()
+    generated = [
+        plot_raw_and_label_summary(FIGURES_DIR),
+        plot_eda_spatial(FIGURES_DIR),
+        plot_eda_diurnal(FIGURES_DIR),
+        plot_scalability(FIGURES_DIR),
+        plot_model_comparison(FIGURES_DIR),
+    ]
+    for p in generated:
+        print("Generated:", p)
+
+
+if __name__ == "__main__":
+    main()

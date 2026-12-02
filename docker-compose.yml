@@ -1,0 +1,118 @@
+name: kelompok8-bigdata
+
+services:
+  kelompok8-namenode:
+    image: apache/hadoop:3.4.3
+    container_name: kelompok8-namenode
+    hostname: kelompok8-namenode
+    user: root
+    ports:
+      - "29870:9870"
+      - "29000:9000"
+    volumes:
+      - kelompok8_namenode_data:/tmp/hadoop-data/namenode
+      - ./docker/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+      - ./data:/app/data
+    command:
+      - bash
+      - -c
+      - |
+        mkdir -p /tmp/hadoop-data/namenode &&
+        chown -R hadoop:hadoop /tmp/hadoop-data/namenode &&
+        if [ ! -d /tmp/hadoop-data/namenode/current ]; then
+          su -s /bin/bash hadoop -c '/opt/hadoop/bin/hdfs namenode -format -force -nonInteractive';
+        fi &&
+        su -s /bin/bash hadoop -c '/opt/hadoop/bin/hdfs namenode'
+    networks:
+      - kelompok8-net
+
+  kelompok8-datanode:
+    image: apache/hadoop:3.4.3
+    container_name: kelompok8-datanode
+    hostname: kelompok8-datanode
+    user: root
+    depends_on:
+      - kelompok8-namenode
+    ports:
+      - "29864:9864"
+    volumes:
+      - kelompok8_datanode_data:/tmp/hadoop-data/datanode
+      - ./docker/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./docker/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    command:
+      - bash
+      - -c
+      - |
+        mkdir -p /tmp/hadoop-data/datanode &&
+        chown -R hadoop:hadoop /tmp/hadoop-data/datanode &&
+        su -s /bin/bash hadoop -c '/opt/hadoop/bin/hdfs datanode'
+    networks:
+      - kelompok8-net
+
+  kelompok8-spark-master:
+    build:
+      context: ./docker/spark
+    image: kelompok8-spark:3.5.6
+    container_name: kelompok8-spark-master
+    hostname: kelompok8-spark-master
+    depends_on:
+      - kelompok8-namenode
+      - kelompok8-datanode
+    environment:
+      - PYTHONPATH=/app
+      - HDFS_NAMENODE=hdfs://kelompok8-namenode:9000
+      - MONGO_URI=mongodb://kelompok8-mongo:27017
+    ports:
+      - "28080:8080"
+      - "27077:7077"
+      - "24040:4040"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    networks:
+      - kelompok8-net
+
+  kelompok8-spark-worker:
+    build:
+      context: ./docker/spark
+    image: kelompok8-spark:3.5.6
+    container_name: kelompok8-spark-worker
+    hostname: kelompok8-spark-worker
+    depends_on:
+      - kelompok8-spark-master
+    environment:
+      - PYTHONPATH=/app
+      - HDFS_NAMENODE=hdfs://kelompok8-namenode:9000
+      - MONGO_URI=mongodb://kelompok8-mongo:27017
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=2
+    ports:
+      - "28081:8081"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://kelompok8-spark-master:7077"]
+    networks:
+      - kelompok8-net
+
+  kelompok8-mongo:
+    image: mongo:8
+    container_name: kelompok8-mongo
+    hostname: kelompok8-mongo
+    ports:
+      - "27018:27017"
+    volumes:
+      - kelompok8_mongo_data:/data/db
+    networks:
+      - kelompok8-net
+
+volumes:
+  kelompok8_namenode_data:
+  kelompok8_datanode_data:
+  kelompok8_mongo_data:
+
+networks:
+  kelompok8-net:
+    driver: bridge

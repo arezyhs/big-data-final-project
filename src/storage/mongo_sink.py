@@ -1,5 +1,7 @@
 """Opsional: Penyimpanan & pembacaan ringkasan hasil prediksi ke MongoDB (Panduan 6.D)."""
 
+from __future__ import annotations
+
 from pymongo import MongoClient
 from src.config import MONGO_COLLECTION, MONGO_DB, MONGO_URI
 
