@@ -1,0 +1,171 @@
+"""Spark MLlib Pipeline: VectorAssembler, StandardScaler, LinearSVC, & Uji Skalabilitas."""
+
+import argparse
+import os
+import time
+import pandas as pd
+from pyspark.ml import Pipeline
+from pyspark.ml.classification import LinearSVC
+from pyspark.ml.evaluation import MulticlassClassificationEvaluator
+from pyspark.ml.feature import StandardScaler, VectorAssembler
+from pyspark.sql import functions as F
+
+from src.config import (
+    HDFS_CLEAN_PARQUET,
+    HDFS_RESULTS_DIR,
+    LOCAL_PROCESSED_DIR,
+    TARGET_PARAMETERS,
+)
+from src.spark.utils import create_spark_session
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Pelatihan & uji skalabilitas LinearSVC (25%, 50%, 100%) di Spark MLlib."
+    )
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="Baca/tulis dari direktori lokal data/processed alih-alih HDFS.",
+    )
+    parser.add_argument("--input", default=None, help="Override path Parquet bersih.")
+    parser.add_argument("--results-dir", default=None, help="Override direktori hasil evaluasi.")
+    parser.add_argument(
+        "--fractions",
+        nargs="+",
+        type=float,
+        default=[0.25, 0.50, 1.00],
+        help="Proporsi sampel uji skalabilitas (default: 0.25 0.50 1.00).",
+    )
+    parser.add_argument(
+        "--save-mongo",
+        action="store_true",
+        help="Simpan sampel hasil prediksi skenario 100%% ke MongoDB.",
+    )
+    return parser.parse_args()
+
+
+def evaluate_predictions(predictions) -> dict:
+    """Hitung Accuracy, Precision, Recall, dan F1-Score."""
+    metrics = {}
+    metric_map = {
+        "accuracy": "accuracy",
+        "precision": "weightedPrecision",
+        "recall": "weightedRecall",
+        "f1_score": "f1",
+    }
+    for key, spark_metric in metric_map.items():
+        evaluator = MulticlassClassificationEvaluator(
+            labelCol="label", predictionCol="prediction", metricName=spark_metric
+        )
+        metrics[key] = round(float(evaluator.evaluate(predictions)), 4)
+    return metrics
+
+
+def run_experiment(df_clean, fraction: float):
+    """Jalankan pipeline VectorAssembler -> StandardScaler -> LinearSVC untuk proporsi tertentu."""
+    df_sample = (
+        df_clean
+        if fraction >= 1.0
+        else df_clean.sample(withReplacement=False, fraction=fraction, seed=42)
+    )
+    row_count = df_sample.count()
+    train_df, test_df = df_sample.randomSplit([0.8, 0.2], seed=42)
+
+    assembler = VectorAssembler(
+        inputCols=TARGET_PARAMETERS, outputCol="raw_features", handleInvalid="skip"
+    )
+    scaler = StandardScaler(
+        inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True
+    )
+    lsvc = LinearSVC(
+        featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1
+    )
+    pipeline = Pipeline(stages=[assembler, scaler, lsvc])
+
+    start_time = time.perf_counter()
+    model = pipeline.fit(train_df)
+    predictions = model.transform(test_df).cache()
+    _ = predictions.count()
+    elapsed_sec = round(time.perf_counter() - start_time, 3)
+
+    metrics = evaluate_predictions(predictions)
+    result = {
+        "scale_pct": int(fraction * 100),
+        "rows": row_count,
+        "train_rows": train_df.count(),
+        "test_rows": test_df.count(),
+        "execution_time_s": elapsed_sec,
+        **metrics,
+    }
+    return result, predictions
+
+
+def main():
+    args = parse_args()
+    input_path = args.input or (
+        os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.parquet")
+        if args.local
+        else HDFS_CLEAN_PARQUET
+    )
+    results_dir = args.results_dir or (
+        LOCAL_PROCESSED_DIR if args.local else HDFS_RESULTS_DIR
+    )
+
+    spark = create_spark_session("Kelompok8-AirQuality-MLlib-LinearSVC", local_mode=args.local)
+    try:
+        print(f"Membaca dataset bersih dari: {input_path}")
+        df_clean = spark.read.parquet(input_path).cache()
+
+        experiment_rows = []
+        last_predictions = None
+        for frac in sorted(args.fractions):
+            print(f"\n--- Menjalankan Uji Skalabilitas: {int(frac * 100)}% ---")
+            res, preds = run_experiment(df_clean, frac)
+            experiment_rows.append(res)
+            last_predictions = preds
+            print(res)
+
+        df_summary = pd.DataFrame(experiment_rows)
+        print("\n=== RINGKASAN HASIL EKSPERIMEN SKALABILITAS ===")
+        print(df_summary.to_string(index=False))
+
+        os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
+        local_summary_path = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
+        df_summary.to_csv(local_summary_path, index=False)
+        print(f"Ringkasan lokal tersimpan di: {local_summary_path}")
+
+        if not args.local:
+            spark.createDataFrame(experiment_rows).coalesce(1).write.mode("overwrite").option(
+                "header", True
+            ).csv(f"{results_dir}/scalability_metrics")
+
+        if args.save_mongo and last_predictions is not None:
+            from src.storage.mongo_sink import read_sample_predictions, save_predictions_to_mongo
+
+            sample_docs = [
+                {
+                    "timestamp": str(r["timestamp"]),
+                    "location_id": int(r["location_id"]),
+                    "location_name": r["location_name"],
+                    "label_actual": int(r["label"]),
+                    "label_predicted": int(r["prediction"]),
+                    "kategori_prediksi": "Tidak Sehat" if int(r["prediction"]) == 1 else "Baik",
+                    "model": "LinearSVC",
+                    "sumber": "Spark MLlib",
+                }
+                for r in last_predictions.select(
+                    "timestamp", "location_id", "location_name", "label", "prediction"
+                )
+                .limit(100)
+                .collect()
+            ]
+            inserted = save_predictions_to_mongo(sample_docs, clear_existing=True)
+            print(f"\n[MongoDB] Berhasil menyimpan {inserted} dokumen prediksi.")
+            print("[MongoDB] Contoh pembacaan kembali:", read_sample_predictions(limit=2))
+    finally:
+        spark.stop()
+
+
+if __name__ == "__main__":
+    main()

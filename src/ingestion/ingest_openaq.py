@@ -1,0 +1,232 @@
+"""Data Acquisition: Ekstraksi data kualitas udara per jam dari OpenAQ API v3."""
+
+import argparse
+import os
+import sys
+import time
+import requests
+import pandas as pd
+
+from src.config import (
+    ASEAN_COUNTRIES,
+    DATE_FROM,
+    DATE_TO,
+    DEFAULT_COUNTRIES,
+    LOCAL_RAW_CSV,
+    OPENAQ_API_KEY,
+    OPENAQ_BASE_URL,
+    TARGET_PARAMETERS,
+)
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Tarik data pengukuran per jam dari OpenAQ API v3 ke CSV format long."
+    )
+    parser.add_argument(
+        "--countries",
+        nargs="+",
+        default=DEFAULT_COUNTRIES,
+        help="Kode ISO-2 negara (default: ID). Contoh: --countries ID MY SG",
+    )
+    parser.add_argument(
+        "--asean",
+        action="store_true",
+        help="Gunakan cakupan negara ASEAN (ID, MY, SG, TH, VN, PH).",
+    )
+    parser.add_argument("--date-from", default=DATE_FROM, help="Waktu mulai ISO-8601 UTC.")
+    parser.add_argument("--date-to", default=DATE_TO, help="Waktu akhir ISO-8601 UTC.")
+    parser.add_argument("--output", default=LOCAL_RAW_CSV, help="Path file CSV output.")
+    parser.add_argument(
+        "--max-locations",
+        type=int,
+        default=0,
+        help="Batas jumlah lokasi per negara (0 = tanpa batas, berguna untuk uji coba).",
+    )
+    parser.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Mulai ulang dari awal dan timpa file output yang ada.",
+    )
+    return parser.parse_args()
+
+
+def safe_get(session: requests.Session, url: str, params: dict | None = None) -> dict:
+    """Lakukan HTTP GET dengan penanganan rate-limit (HTTP 429) dan retry."""
+    retries = 0
+    while True:
+        resp = session.get(url, params=params, timeout=30)
+        if resp.status_code == 429:
+            reset_sec = int(resp.headers.get("x-ratelimit-reset", 60))
+            wait_sec = max(reset_sec, 5)
+            print(f"[Rate Limit 429] Menunggu {wait_sec} detik...")
+            time.sleep(wait_sec)
+            continue
+        if resp.status_code >= 500 and retries < 3:
+            retries += 1
+            wait_sec = 5 * retries
+            print(f"[Server {resp.status_code}] Retry {retries}/3 dalam {wait_sec} detik...")
+            time.sleep(wait_sec)
+            continue
+        resp.raise_for_status()
+
+        # Jaga laju di bawah 60 req/menit (akun gratis OpenAQ v3)
+        remaining = resp.headers.get("x-ratelimit-remaining")
+        if remaining is not None and int(remaining) <= 2:
+            time.sleep(5.0)
+        else:
+            time.sleep(1.05)
+        return resp.json()
+
+
+def fetch_locations(session: requests.Session, iso_code: str, max_locations: int) -> list[dict]:
+    """Ambil daftar stasiun pemantau berdasarkan kode negara ISO-2."""
+    locations = []
+    page = 1
+    while True:
+        data = safe_get(
+            session,
+            f"{OPENAQ_BASE_URL}/locations",
+            params={"iso": iso_code, "limit": 100, "page": page},
+        )
+        results = data.get("results", [])
+        if not results:
+            break
+        locations.extend(results)
+        if max_locations > 0 and len(locations) >= max_locations:
+            return locations[:max_locations]
+        if len(results) < 100:
+            break
+        page += 1
+    return locations
+
+
+def fetch_sensor_hours(
+    session: requests.Session, sensor_id: int, date_from: str, date_to: str
+) -> list[dict]:
+    """Ambil seluruh data rata-rata per jam untuk satu sensor."""
+    rows = []
+    page = 1
+    while True:
+        data = safe_get(
+            session,
+            f"{OPENAQ_BASE_URL}/sensors/{sensor_id}/hours",
+            params={
+                "datetime_from": date_from,
+                "datetime_to": date_to,
+                "limit": 1000,
+                "page": page,
+            },
+        )
+        results = data.get("results", [])
+        if not results:
+            break
+        rows.extend(results)
+        if len(results) < 1000:
+            break
+        page += 1
+    return rows
+
+
+def load_done_sensors(checkpoint_path: str) -> set[int]:
+    if not os.path.exists(checkpoint_path):
+        return set()
+    with open(checkpoint_path, "r", encoding="utf-8") as f:
+        return {int(line.strip()) for line in f if line.strip().isdigit()}
+
+
+def mark_sensor_done(checkpoint_path: str, sensor_id: int) -> None:
+    with open(checkpoint_path, "a", encoding="utf-8") as f:
+        f.write(f"{sensor_id}\n")
+
+
+def main():
+    args = parse_args()
+    if not OPENAQ_API_KEY:
+        print(
+            "ERROR: OPENAQ_API_KEY belum diset. Set di file .env atau environment variable.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+    countries = ASEAN_COUNTRIES if args.asean else args.countries
+    output_path = args.output
+    checkpoint_path = f"{output_path}.done_sensors.txt"
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+
+    if args.no_resume:
+        for path in (output_path, checkpoint_path):
+            if os.path.exists(path):
+                os.remove(path)
+
+    done_sensors = load_done_sensors(checkpoint_path)
+    first_write = not os.path.exists(output_path)
+    target_set = set(TARGET_PARAMETERS)
+    total_rows = 0
+
+    session = requests.Session()
+    session.headers.update({"X-API-Key": OPENAQ_API_KEY})
+
+    try:
+        for iso in countries:
+            print(f"\n=== Mengambil daftar stasiun: {iso} ===")
+            locations = fetch_locations(session, iso, args.max_locations)
+            print(f"Ditemukan {len(locations)} lokasi di {iso}.")
+
+            for loc in locations:
+                loc_id = loc.get("id")
+                loc_name = loc.get("name") or ""
+                city = loc.get("locality") or ""
+
+                for sensor in loc.get("sensors", []):
+                    param_info = sensor.get("parameter") or {}
+                    param_name = (param_info.get("name") or "").lower()
+                    if param_name not in target_set:
+                        continue
+
+                    sensor_id = sensor.get("id")
+                    if sensor_id in done_sensors:
+                        continue
+
+                    unit = param_info.get("units") or ""
+                    print(f"  -> Sensor {sensor_id} ({param_name}) @ {loc_name}")
+
+                    hours = fetch_sensor_hours(session, sensor_id, args.date_from, args.date_to)
+                    records = []
+                    for item in hours:
+                        period = item.get("period") or {}
+                        ts = (period.get("datetimeTo") or {}).get("utc") or (
+                            period.get("datetimeFrom") or {}
+                        ).get("utc")
+                        val = item.get("value")
+                        if ts is not None and val is not None:
+                            records.append(
+                                {
+                                    "timestamp": ts,
+                                    "location_id": loc_id,
+                                    "location_name": loc_name,
+                                    "city": city,
+                                    "country": iso,
+                                    "parameter": param_name,
+                                    "value": val,
+                                    "unit": unit,
+                                }
+                            )
+
+                    if records:
+                        df = pd.DataFrame(records)
+                        df.to_csv(output_path, mode="a", header=first_write, index=False)
+                        first_write = False
+                        total_rows += len(records)
+                        print(f"     +{len(records)} baris (sesi ini: {total_rows})")
+
+                    mark_sensor_done(checkpoint_path, sensor_id)
+                    done_sensors.add(sensor_id)
+    finally:
+        session.close()
+
+    print(f"\nSelesai. Total baris baru tersimpan: {total_rows} -> {output_path}")
+
+
+if __name__ == "__main__":
+    main()
