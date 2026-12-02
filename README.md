@@ -3,80 +3,201 @@
 **Mata Kuliah:** Big Data — Program Studi S1 Informatika, Universitas Negeri Surabaya  
 **Kelompok:** 8 (Topik: Kualitas Udara)
 
+**Anggota Tim:**
+1. **Akbar Rezy HS** (NIM: 335) — *MLlib Pipeline, Eksperimen Skala & Arsitektur Sistem*
+2. **Erkhamudin Abaddan** (NIM: 333) — *Data Ingestion (API) & Manajemen HDFS*
+3. **Sakti Maulana Hidayatullah** (NIM: 322) — *Spark Data Preprocessing & Eksplorasi (Spark SQL)*
+4. **Rizqi Sabillil Haq** (NIM: 345) — *Evaluasi Model, Penyusunan Artikel & Dokumentasi*
+
+---
+
 ## Struktur Proyek
 
 ```text
 big-data-final-project/
+├── docker/
+│   ├── hadoop/                           # core-site.xml & hdfs-site.xml (HDFS Kelompok 8)
+│   └── spark/                            # Dockerfile Spark 3.5.6 + numpy, pandas, pymongo
 ├── docs/
-│   ├── Catatan.md                        # Project brief & rancangan teknis Kelompok 8
+│   ├── Catatan.md                        # Rancangan penelitian, jurnal baseline Q1-Q4, & hasil aktual
+│   ├── Catatan.pdf                       # Versi PDF dari Catatan.md
 │   └── Panduan Proyek Akhir Big Data.pdf # Panduan resmi mata kuliah
 ├── data/
-│   ├── raw/                              # Lokasi openaq_raw.csv (sebelum upload ke HDFS)
-│   └── processed/                        # Output EDA & ringkasan metrik skalabilitas
+│   ├── raw/
+│   │   └── openaq_raw.csv                # Data mentah OpenAQ (182.546 baris format long)
+│   └── processed/
+│       ├── air_quality_clean.csv         # Data bersih hasil pivot & label t+1 (175.422 baris)
+│       ├── scalability_metrics.csv       # Hasil uji skala LinearSVC (25%, 50%, 100%)
+│       ├── model_comparison.csv          # Perbandingan LinearSVC vs LR vs RF vs GBT
+│       └── eda/                          # Output 3 query Spark SQL (spatial, temporal, extreme)
+├── notebooks/
+│   └── AirQuality_BigData_Pipeline.ipynb # Notebook ala Google Colab (sudah dieksekusi + grafik)
+├── reports/
+│   └── figures/                          # 5 grafik PNG resolusi 300 DPI siap masuk artikel
 ├── scripts/
 │   ├── hdfs_upload.sh                    # Upload dataset mentah ke HDFS
-│   └── run_pipeline.sh                   # Orkestrasi pipeline Spark (HDFS / --local)
+│   └── run_pipeline.sh                   # Orkestrasi pipeline Spark
 ├── src/
 │   ├── config.py                         # Konfigurasi terpusat (API, HDFS, ambang batas ISPU)
 │   ├── ingestion/
 │   │   └── ingest_openaq.py              # Akuisisi data per jam OpenAQ API v3
 │   ├── spark/
 │   │   ├── utils.py                      # Helper SparkSession
-│   │   ├── preprocessing_eda.py          # Pivot, cleaning, labeling t+1, & 3+ Spark SQL EDA
-│   │   └── mllib_pipeline.py             # VectorAssembler, StandardScaler, LinearSVC, uji skala
-│   └── storage/
-│       └── mongo_sink.py                 # Opsional: simpan ringkasan prediksi ke MongoDB
+│   │   ├── preprocessing_eda.py          # Pivot, cleaning, fitur lag, label t+1, & Spark SQL EDA
+│   │   └── mllib_pipeline.py             # LinearSVC skalabilitas + perbandingan 4 model + MongoDB
+│   ├── storage/
+│   │   └── mongo_sink.py                 # Simpan & baca sampel prediksi JSON ke MongoDB
+│   └── visualization/
+│       └── generate_charts.py            # Generator 5 grafik PNG 300 DPI
+├── docker-compose.yml                    # Cluster terisolasi: Hadoop, Spark, & MongoDB (port 2xxxx)
 ├── .env.example                          # Template environment variables
 ├── .gitignore
 └── requirements.txt
 ```
 
-## Cara Menjalankan
+---
 
-### 1. Setup Environment
-```bash
+## Prasyarat (*Prerequisites*)
+1. **Python 3.10+** (teruji di Python 3.11.9)
+2. **Docker Desktop** (untuk menjalankan Hadoop HDFS, Spark Master/Worker, dan MongoDB)
+3. **API Key OpenAQ v3** (daftar gratis di `https://explore.openaq.org`)
+
+---
+
+## Panduan Replikasi dari Awal hingga Akhir (Windows PowerShell)
+
+### Langkah 1: Setup Environment Python & API Key
+```powershell
+# 1. Buat & aktifkan virtual environment (opsional, disarankan)
 python -m venv .venv
-# Windows PowerShell:
 .venv\Scripts\Activate.ps1
-# Linux/macOS:
-# source .venv/bin/activate
 
+# 2. Install seluruh dependensi Python lokal
 pip install -r requirements.txt
-cp .env.example .env
-```
-Isi `OPENAQ_API_KEY` di file `.env` dengan API Key gratis dari [OpenAQ Explorer](https://explore.openaq.org).
 
-### 2. Data Acquisition (OpenAQ API v3)
-Tarik data per jam (2025–2026) untuk Indonesia:
-```bash
-python -m src.ingestion.ingest_openaq
+# 3. Buat file .env dari template, lalu isi OPENAQ_API_KEY
+Copy-Item .env.example .env
 ```
-Jika baris setelah *pivoting* belum mencapai target 50.000–150.000+ baris, perluas ke negara Asia Tenggara:
-```bash
-python -m src.ingestion.ingest_openaq --asean
-```
+Buka `.env` dan isi `OPENAQ_API_KEY=...` dengan API Key OpenAQ Anda.
 
-### 3. Upload ke HDFS
-```bash
-bash scripts/hdfs_upload.sh
-```
-Atau manual:
-```bash
-hdfs dfs -mkdir -p /user/kelompok8/air_quality/raw
-hdfs dfs -put -f data/raw/openaq_raw.csv /user/kelompok8/air_quality/raw/
-hdfs dfs -ls /user/kelompok8/air_quality/raw/
+---
+
+### Langkah 2: Data Acquisition (Scraping OpenAQ API v3)
+Skrip [src/ingestion/ingest_openaq.py](src/ingestion/ingest_openaq.py) menarik data pengukuran per jam (2025–2026) per kuartal agar aman dari timeout server `408` dan mematuhi *rate limit* 60 request/menit. Progres tiap sensor dicatat otomatis di `data/raw/openaq_raw.csv.done_sensors.txt` sehingga aman dilanjutkan (*resume*) jika terputus.
+
+```powershell
+# Uji coba cepat (5 stasiun pertama di Indonesia)
+python -u -m src.ingestion.ingest_openaq --max-locations 5
+
+# Tarik seluruh stasiun aktif di Indonesia (144 lokasi -> ~182.546 baris mentah)
+python -u -m src.ingestion.ingest_openaq
+
+# (Opsional) Jika ingin memperluas ke negara Asia Tenggara (ID, MY, SG, TH, VN, PH):
+python -u -m src.ingestion.ingest_openaq --asean
 ```
 
-### 4. Spark Preprocessing, EDA & MLlib (`LinearSVC`)
-**Mode HDFS / Cluster:**
-```bash
-python -m src.spark.preprocessing_eda
-python -m src.spark.mllib_pipeline
+---
+
+### Langkah 3: Nyalakan Cluster Docker Terisolasi (`kelompok8-*`)
+Stack Docker di [docker-compose.yml](docker-compose.yml) memakai nama container `kelompok8-*`, jaringan `kelompok8-net`, dan port `2xxxx` sehingga **tidak bentrok atau menimpa** container praktikum lain.
+
+```powershell
+# Build image Spark + start NameNode, DataNode, Spark Master, Spark Worker, & MongoDB
+docker compose up -d --build
+
+# Cek status seluruh container Kelompok 8
+docker ps --filter "name=kelompok8-" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ```
 
-**Mode Lokal (untuk uji coba tanpa HDFS):**
-```bash
-python -m src.spark.preprocessing_eda --local
-python -m src.spark.mllib_pipeline --local
+**Akses Web UI Monitoring (untuk *screenshot* artikel ilmiah):**
+* **HDFS NameNode UI:** `http://localhost:29870` (Explorer: `http://localhost:29870/explorer.html#/user/kelompok8/air_quality`)
+* **HDFS DataNode UI:** `http://localhost:29864`
+* **Spark Master UI:** `http://localhost:28080`
+* **Spark Worker UI:** `http://localhost:28081`
+* **MongoDB:** `mongodb://localhost:27018` (database `kelompok8_air_quality`, collection `predictions`)
+
+---
+
+### Langkah 4: Unggah Dataset Mentah ke HDFS
+```powershell
+docker exec kelompok8-namenode bash -c "hdfs dfsadmin -safemode wait && hdfs dfs -mkdir -p /user/kelompok8/air_quality/raw && hdfs dfs -put -f /app/data/raw/openaq_raw.csv /user/kelompok8/air_quality/raw/ && hdfs dfs -ls -h /user/kelompok8/air_quality/raw/"
 ```
-Tambahkan `--save-mongo` pada `mllib_pipeline` jika ingin menyimpan sampel hasil prediksi ke MongoDB.
+Perintah di atas memastikan HDFS keluar dari *safe mode*, membuat direktori `/user/kelompok8/air_quality/raw`, mengunggah `openaq_raw.csv`, dan memverifikasi ukurannya (`12.1 M`).
+
+---
+
+### Langkah 5: Jalankan PySpark Preprocessing, Labeling ($t+1$), & Spark SQL EDA
+```powershell
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/preprocessing_eda.py
+```
+**Apa yang dilakukan tahap ini:**
+1. Membaca `openaq_raw.csv` langsung dari `hdfs://kelompok8-namenode:9000/...`.
+2. Mem-*pivot* data dari format *long* ke *wide* (`pm25`, `pm10`, `no2`, `so2`, `co`, `o3`) dan menghapus duplikat `(timestamp, location_id)`.
+3. Membuang nilai negatif (`< 0`), mempertahankan baris dengan minimal 1 polutan aktif, dan mengimputasi nilai kosong dengan **median per stasiun**.
+4. Menambahkan fitur temporal & lag (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`) serta membuat target klasifikasi biner pada horizon **$t+1$** (`0` = Baik, `1` = Tidak Sehat jika $\text{PM}_{2.5} > 35.4$ atau $\text{PM}_{10} > 50.0$ pada jam berikutnya).
+5. Menjalankan **3 query Spark SQL** (`spatial`, `temporal`, `extreme`) dan menyimpan hasilnya + `air_quality_clean.parquet` ke HDFS.
+
+**Ekspor cadangan hasil EDA ke folder lokal `data/processed/eda/`:**
+```powershell
+docker exec kelompok8-namenode bash -c "mkdir -p /app/data/processed/eda && hdfs dfs -get -f /user/kelompok8/air_quality/eda/spatial/*.csv /app/data/processed/eda/eda_spatial.csv && hdfs dfs -get -f /user/kelompok8/air_quality/eda/temporal/*.csv /app/data/processed/eda/eda_temporal.csv && hdfs dfs -get -f /user/kelompok8/air_quality/eda/extreme/*.csv /app/data/processed/eda/eda_extreme.csv"
+```
+
+---
+
+### Langkah 6: Jalankan Spark MLlib (`LinearSVC`, Perbandingan 4 Model, & MongoDB)
+```powershell
+# 1. Uji Skalabilitas LinearSVC (25%, 50%, 100%) + simpan 100 sampel prediksi ke MongoDB
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --save-mongo
+
+# 2. Perbandingan 4 Algoritma Spark MLlib (LinearSVC, LogisticRegression, RandomForest, GBTClassifier)
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --compare --skip-scalability
+```
+Hasil otomatis tersimpan ke HDFS (`/user/kelompok8/air_quality/results/`) **dan** lokal:
+* [data/processed/scalability_metrics.csv](data/processed/scalability_metrics.csv)
+* [data/processed/model_comparison.csv](data/processed/model_comparison.csv)
+
+**Verifikasi data di MongoDB:**
+```powershell
+docker exec -it kelompok8-mongo mongosh --eval "use kelompok8_air_quality; db.predictions.find().limit(5).pretty()"
+```
+
+---
+
+### Langkah 7: Generate Grafik 300 DPI & Jalankan Notebook
+```powershell
+# Buat ulang 5 grafik PNG resolusi tinggi di reports/figures/
+python -m src.visualization.generate_charts
+
+# Eksekusi ulang notebook ala Google Colab agar semua output & gambar ter-render
+python -m jupyter nbconvert --to notebook --execute --inplace notebooks/AirQuality_BigData_Pipeline.ipynb
+```
+
+---
+
+### Langkah 8: Menghentikan Cluster Docker
+```powershell
+# Matikan container (data volume HDFS & MongoDB tetap tersimpan)
+docker compose down
+
+# (Hati-hati) Matikan sekaligus hapus semua volume HDFS & MongoDB:
+# docker compose down -v
+```
+
+---
+
+## Ringkasan Hasil Eksperimen Aktual (Dataset Indonesia, 175.422 Baris Bersih)
+
+### A. Uji Skalabilitas `LinearSVC` (7 Fitur Aktif)
+| Skala | Total Baris | Train / Test | Waktu (s) | Accuracy | Precision | Recall | F1-Score |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **25%** | 44.073 | 35.302 / 8.771 | 16.704 | 0.8852 | 0.8859 | 0.8852 | 0.8837 |
+| **50%** | 87.895 | 70.213 / 17.682 | 6.541 | 0.8848 | 0.8858 | 0.8848 | 0.8833 |
+| **100%** | 175.422 | 140.304 / 35.118 | 4.649 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
+
+### B. Perbandingan 4 Model Spark MLlib (100% Data)
+| Model | Waktu (s) | Accuracy | Precision | Recall | F1-Score |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`LinearSVC`** *(Utama)* | 11.805 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
+| **`LogisticRegression`** | **2.779** | 0.8922 | 0.8918 | 0.8922 | 0.8915 |
+| **`RandomForest`** | 11.427 | 0.9010 | 0.9009 | 0.9010 | 0.9009 |
+| **`GBTClassifier`** | 19.379 | **0.9014** | **0.9012** | **0.9014** | **0.9013** |

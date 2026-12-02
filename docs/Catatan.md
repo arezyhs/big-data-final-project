@@ -56,9 +56,9 @@ Berdasarkan pemetaan jurnal baseline di atas, penelitian Kelompok 8 memposisikan
 ## 4. Spesifikasi Dataset & Metode Akuisisi
 * **Sumber Data:** OpenAQ API v3 (`https://api.openaq.org/v3`) — agregator data pemantauan kualitas udara terbuka berskala global.
 * **Sifat Data:** 100% data pengukuran sensor fisik riil (*non-synthetic*), ditarik pada resolusi per jam (*hourly measurements*) untuk rentang waktu **2025 – 2026**.
-* **Cakupan Spasial:** Stasiun pemantau udara aktif di Indonesia (`iso=ID`), dengan opsi perluasan ke negara Asia Tenggara (`MY`, `SG`, `TH`, `VN`, `PH` melalui flag `--asean`) untuk memenuhi target **50.000 – 150.000+ baris** guna keperluan uji skalabilitas.
-* **Atribut Utama:** `timestamp` (UTC), `location_id`, `location_name`, `city`, `country`, serta konsentrasi parameter polutan utama: $\text{PM}_{2.5}$, $\text{PM}_{10}$, $\text{NO}_2$, $\text{SO}_2$, $\text{CO}$, dan $\text{O}_3$.
-* **Lisensi & Kepatuhan:** Menggunakan akses terautentikasi melalui *API Key* resmi OpenAQ (`X-API-Key`), mematuhi *rate limiting* (60 request/menit, 2.000 request/jam), serta mencantumkan atribusi sumber terbuka **CC-BY 4.0** / penyedia stasiun asal.
+* **Cakupan Spasial & Volume Aktual:** 83 stasiun aktif di Indonesia (`iso=ID`) dari total 144 lokasi terdaftar, menghasilkan **182.546 baris mentah** (*long format*, 12,09 MB) dan **175.422 baris bersih** setelah *pivoting* dan pelabelan $t+1$ (melampaui target 50.000–150.000+ baris tanpa perlu menambah negara lain).
+* **Atribut Utama:** `timestamp` (UTC), `location_id`, `location_name`, `city`, `country`, polutan aktif ($\text{PM}_{2.5}$, $\text{PM}_{10}$, $\text{O}_3$; sedangkan $\text{NO}_2$, $\text{SO}_2$, $\text{CO}$ tidak dilaporkan oleh stasiun Indonesia periode ini), serta fitur temporal/lag hasil rekayasa (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`).
+* **Lisensi & Kepatuhan:** Menggunakan akses terautentikasi melalui *API Key* resmi OpenAQ (`X-API-Key`), mematuhi *rate limiting* (60 request/menit, 2.000 request/jam) serta pemecahan kueri per kuartal, dan mencantumkan atribusi sumber terbuka **CC-BY 4.0** / penyedia stasiun asal.
 
 ---
 
@@ -109,29 +109,56 @@ Berdasarkan pemetaan jurnal baseline di atas, penelitian Kelompok 8 memposisikan
 
 ## 6. Rincian Implementasi Teknis
 
-### A. Tahap Penyimpanan (HDFS)
-Dataset hasil penarikan API diunggah ke sistem berkas terdistribusi menggunakan `hdfs dfs -put` ke `/user/kelompok8/air_quality/raw/`. Apache Spark membaca data langsung melalui protokol `hdfs://` untuk memastikan pemrosesan terdistribusi.
+### A. Lingkungan Eksekusi & Penyimpanan (Docker + HDFS)
+Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, network `kelompok8-net`): `kelompok8-namenode`, `kelompok8-datanode`, `kelompok8-spark-master`, `kelompok8-spark-worker`, dan `kelompok8-mongo`. Dataset mentah diunggah ke HDFS `/user/kelompok8/air_quality/raw/openaq_raw.csv` dan dibaca langsung oleh Apache Spark melalui protokol `hdfs://kelompok8-namenode:9000/...`.
 
-### B. Prapemrosesan & Pelabelan di Apache Spark
+### B. Prapemrosesan, Rekayasa Fitur, & Pelabelan di Apache Spark
 1. **Restrukturisasi (*Pivoting*):** Mengelompokkan data berdasarkan `(timestamp, location_id, location_name, city, country)` dan melakukan `pivot("parameter")` menjadi kolom $[\text{PM}_{2.5}, \text{PM}_{10}, \text{NO}_2, \text{SO}_2, \text{CO}, \text{O}_3]$.
-2. **Validasi & Pembersihan:** Menghapus duplikasi `(timestamp, location_id)`, menyaring nilai negatif ($x < 0$), menghapus baris dengan tingkat kekosongan fitur $>50\%$, dan mengimputasi nilai median per stasiun (`percentile_approx`).
-3. **Konstruksi Label Klasifikasi ($t+1$):**
-   * **Kelas `0` (Baik):** $\text{PM}_{2.5} \le 35.4\ \mu\text{g/m}^3$ dan $\text{PM}_{10} \le 50.0\ \mu\text{g/m}^3$.
-   * **Kelas `1` (Tidak Sehat):** Melebihi salah satu ambang batas di atas.
-   * **Mitigasi *Data Leakage*:** Target `label` digeser 1 jam ke depan ($t+1$) per stasiun menggunakan `Window.partitionBy("location_id").orderBy("timestamp")` dan fungsi `lead(..., 1)`.
+2. **Validasi & Pembersihan:** Menghapus duplikasi `(timestamp, location_id)`, menyaring nilai negatif ($x < 0$), mempertahankan baris dengan minimal 1 polutan aktif, dan mengimputasi nilai median per stasiun (`percentile_approx`).
+3. **Rekayasa Fitur & Konstruksi Label ($t+1$):**
+   * Menambahkan fitur `hour_utc`, `month_utc`, `pm25_lag1` ($\text{PM}_{2.5}$ pada $t-1$), dan `pm25_diff1` ($\text{PM}_{2.5}(t) - \text{PM}_{2.5}(t-1)$), menghasilkan **7 fitur aktif** bervarians $> 0$: `['pm25', 'pm10', 'o3', 'pm25_lag1', 'pm25_diff1', 'hour_utc', 'month_utc']`.
+   * **Kelas `0` (Baik):** $\text{PM}_{2.5} \le 35.4\ \mu\text{g/m}^3$ dan $\text{PM}_{10} \le 50.0\ \mu\text{g/m}^3$ (107.934 baris / 61,5%).
+   * **Kelas `1` (Tidak Sehat):** Melebihi salah satu ambang batas di atas (67.488 baris / 38,5%).
+   * **Mitigasi *Data Leakage*:** Target `label` digeser 1 jam ke depan ($t+1$) per stasiun menggunakan `Window.partitionBy("location_id").orderBy("timestamp")` dan `lead(..., 1)`.
 
 ### C. Analisis Eksploratif (Spark SQL)
-1. **Agregasi Spasial:** Rata-rata, standar deviasi, dan maksimum $\text{PM}_{2.5}$ serta $\text{PM}_{10}$ per stasiun/kota.
-2. **Pola Diurnal & Temporal:** Rata-rata polutan berdasarkan `MONTH(timestamp)` dan `HOUR(timestamp)` untuk mengidentifikasi jam puncak polusi.
-3. **Distribusi Kejadian Ekstrem:** Frekuensi dan persentase jam berstatus *Tidak Sehat* per lokasi pemantauan.
+1. **Agregasi Spasial:** Rata-rata, standar deviasi, dan maksimum $\text{PM}_{2.5}$ serta $\text{PM}_{10}$ per stasiun/kota (`eda_spatial.csv`).
+2. **Pola Diurnal & Temporal:** Rata-rata polutan berdasarkan `MONTH(timestamp)` dan `HOUR(timestamp)` (`eda_temporal.csv`).
+3. **Distribusi Kejadian Ekstrem:** Frekuensi dan persentase jam berstatus *Tidak Sehat* per lokasi pemantauan (`eda_extreme.csv`).
 
 ### D. Pemodelan & Skenario Eksperimen (Spark MLlib)
-* **Transformasi Fitur:** `VectorAssembler` $\rightarrow$ `StandardScaler` ($\mu = 0, \sigma = 1$) karena optimasi *margin* `LinearSVC` sensitif terhadap perbedaan skala antar-polutan.
-* **Uji Skalabilitas:** Eksekusi *pipeline* pelatihan dan pengujian pada **25%**, **50%**, dan **100%** dataset bersih untuk mencatat **Accuracy, Precision, Recall, F1-Score**, dan **Execution Time (detik)**.
+* **Transformasi Fitur:** `VectorAssembler` $\rightarrow$ `StandardScaler` ($\mu = 0, \sigma = 1$) karena optimasi *margin* `LinearSVC` sensitif terhadap perbedaan skala antar-fitur.
+* **Uji Skalabilitas:** Eksekusi `LinearSVC` pada **25%**, **50%**, dan **100%** dataset bersih.
+* **Perbandingan Algoritma:** Membandingkan `LinearSVC` dengan `LogisticRegression`, `RandomForestClassifier`, dan `GBTClassifier` pada 100% dataset (`140.304` train / `35.118` test).
 
 ---
 
-## 7. Struktur Draf Artikel Ilmiah (Mengacu Panduan Bagian 8)
+## 7. Ringkasan Hasil Eksperimen & Artefak Reprodusibilitas
+
+### A. Hasil Uji Skalabilitas `LinearSVC`
+| Skala | Total Baris | Train / Test | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **25%** | 44.073 | 35.302 / 8.771 | 16.704 | 0.8852 | 0.8859 | 0.8852 | 0.8837 |
+| **50%** | 87.895 | 70.213 / 17.682 | 6.541 | 0.8848 | 0.8858 | 0.8848 | 0.8833 |
+| **100%** | 175.422 | 140.304 / 35.118 | 4.649 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
+
+### B. Perbandingan 4 Model Spark MLlib (100% Data)
+| Model | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`LinearSVC`** *(Utama)* | 11.805 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
+| **`LogisticRegression`** | **2.779** | 0.8922 | 0.8918 | 0.8922 | 0.8915 |
+| **`RandomForest`** | 11.427 | 0.9010 | 0.9009 | 0.9010 | 0.9009 |
+| **`GBTClassifier`** | 19.379 | **0.9014** | **0.9012** | **0.9014** | **0.9013** |
+
+### C. Artefak Lokal Siap Pakai (Cadangan Non-HDFS)
+* **Notebook Interaktif:** `notebooks/AirQuality_BigData_Pipeline.ipynb`
+* **Grafik 300 DPI:** `reports/figures/fig1_*.png` s.d. `fig5_*.png`
+* **Dataset & Metrik:** `data/processed/air_quality_clean.csv`, `data/processed/eda/*.csv`, `data/processed/scalability_metrics.csv`, dan `data/processed/model_comparison.csv`
+* **MongoDB:** 100 dokumen prediksi terverifikasi di `kelompok8_air_quality.predictions`.
+
+---
+
+## 8. Struktur Draf Artikel Ilmiah (Mengacu Panduan Bagian 8)
 Seluruh artikel ditulis dalam **Bahasa Indonesia** dengan sistematika:
 1. **Judul:** Spesifik mencerminkan masalah, metode (`LinearSVC`, Hadoop/Spark), dan konteks data (OpenAQ).
 2. **Abstrak:** Ringkasan masalah, tujuan, metode, hasil utama (metrik & waktu eksekusi), dan kesimpulan.
