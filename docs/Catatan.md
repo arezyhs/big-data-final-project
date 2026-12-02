@@ -167,3 +167,22 @@ Seluruh artikel ditulis dalam **Bahasa Indonesia** dengan sistematika:
 5. **Hasil dan Pembahasan:** Karakteristik dataset, hasil 3 query Spark SQL EDA, bukti implementasi HDFS–Spark–MLlib, tabel evaluasi model & uji skalabilitas, serta interpretasi.
 6. **Kesimpulan:** Jawaban atas 3 rumusan masalah, kontribusi, keterbatasan, dan peluang pengembangan.
 7. **Daftar Pustaka:** Referensi jurnal baseline Q1–Q4 dan dokumentasi resmi teknologi.
+
+---
+
+## 9. Daftar Pustaka & Referensi
+
+### A. Jurnal Ilmiah Baseline (Q1–Q4, 2021–2026)
+1. Karmoude, M., Munhungewarwa, B., Chiraira, I., Mckenzie, R., Kong, J., Smith, B., Ayana, G., Njara, N., Mathaha, T., Kumar, M., & Mellado, B. (2025). *Machine learning for air quality prediction and data analysis: Review on recent advancements, challenges, and outlooks*. **Science of The Total Environment** (Scopus Q1). DOI: `https://doi.org/10.1016/j.scitotenv.2025.180593`
+2. Tırınk, S. (2025). *Machine learning-based forecasting of air quality index under long-term environmental patterns: A comparative approach with XGBoost, LightGBM, and SVM*. **PLOS ONE** (Scopus Q1). DOI: `https://doi.org/10.1371/journal.pone.0334252`
+3. Sahu et al. (2024). *Multimodal Imputation-Based Multimodal Autoencoder Framework for AQI Classification and Prediction of Indian Cities*. **IEEE Access** (Scopus Q1/Q2). DOI: `https://doi.org/10.1109/ACCESS.2024.3438573`
+4. Shih, D.-H., To, T. H., Nguyen, L. S. P., Wu, T.-W., & You, W.-T. (2021). *Design of a Spark Big Data Framework for PM2.5 Air Pollution Forecasting*. **International Journal of Environmental Research and Public Health** (MDPI, Scopus Q2). DOI: `https://doi.org/10.3390/ijerph18137087`
+5. *EVCA Classifier: A MCMC-Based Classifier for Analyzing High-Dimensional Big Data*. (2023). **Mathematics** (MDPI, Scopus Q1/Q2). DOI: `https://doi.org/10.3390/math11163462`
+6. Widyarini, L., & Purnomo, H. D. (2024). *Air Quality Prediction Using the Support Vector Machine Algorithm*. **Journal of Information Systems and Informatics**, 6(2) (SINTA 2 / Q3–Q4). DOI: `https://doi.org/10.51519/journalisi.v6i2.705`
+
+### B. Sumber Data, Standar Baku Mutu, & Dokumentasi Teknologi
+7. **OpenAQ.** (2025). *OpenAQ API v3 & Global Air Quality Data Platform (Lisensi CC-BY 4.0)*. Diakses dari `https://explore.openaq.org` dan `https://api.openaq.org/v3`
+8. **Apache Software Foundation.** (2025). *Apache Hadoop 3.4.3 (HDFS) Documentation*. Diakses dari `https://hadoop.apache.org/docs/r3.4.3/`
+9. **Apache Software Foundation.** (2025). *Apache Spark 3.5.6 — Spark SQL & MLlib Programming Guide*. Diakses dari `https://spark.apache.org/docs/3.5.6/`
+10. **MongoDB, Inc.** (2025). *MongoDB 8.0 Documentation*. Diakses dari `https://www.mongodb.com/docs/`
+11. **KLHK RI & US EPA.** *Ambang Batas Indeks Standar Pencemar Udara (ISPU) & Air Quality Index (AQI) untuk Partikulat ($\text{PM}_{2.5}$ dan $\text{PM}_{10}$)*.

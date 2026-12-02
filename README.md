@@ -201,3 +201,15 @@ docker compose down
 | **`LogisticRegression`** | **2.779** | 0.8922 | 0.8918 | 0.8922 | 0.8915 |
 | **`RandomForest`** | 11.427 | 0.9010 | 0.9009 | 0.9010 | 0.9009 |
 | **`GBTClassifier`** | 19.379 | **0.9014** | **0.9012** | **0.9014** | **0.9013** |
+
+---
+
+## Referensi
+1. **Karmoude et al. (2025)** — *Science of The Total Environment* (Q1), DOI: `10.1016/j.scitotenv.2025.180593`
+2. **Tırınk (2025)** — *PLOS ONE* (Q1), DOI: `10.1371/journal.pone.0334252`
+3. **Sahu et al. (2024)** — *IEEE Access* (Q1/Q2), DOI: `10.1109/ACCESS.2024.3438573`
+4. **Shih et al. (2021)** — *Int. J. Environ. Res. Public Health* (Q2), DOI: `10.3390/ijerph18137087`
+5. **MDPI Mathematics (2023)** — *EVCA Classifier (PySpark)* (Q1/Q2), DOI: `10.3390/math11163462`
+6. **Widyarini & Purnomo (2024)** — *J. Information Systems and Informatics* (SINTA 2 / Q3–Q4), DOI: `10.51519/journalisi.v6i2.705`
+7. **OpenAQ API v3** (`https://api.openaq.org/v3`, Lisensi CC-BY 4.0)
+8. **Apache Hadoop 3.4.3**, **Apache Spark 3.5.6 (SQL & MLlib)**, **MongoDB 8.0**, serta **Standar Baku Mutu ISPU KLHK / US EPA**.
