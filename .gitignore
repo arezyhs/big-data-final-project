@@ -12,6 +12,9 @@ venv/
 data/raw/*.csv
 data/raw/*.parquet
 data/processed/*.csv
+!data/processed/air_quality_clean.csv
+!data/processed/scalability_metrics.csv
+!data/processed/model_comparison.csv
 data/processed/*.json
 data/processed/*.parquet
 *.log
