@@ -170,6 +170,9 @@ python -m src.visualization.generate_charts
 
 # Eksekusi ulang notebook ala Google Colab agar semua output & gambar ter-render
 python -m jupyter nbconvert --to notebook --execute --inplace notebooks/AirQuality_BigData_Pipeline.ipynb
+
+# Jalankan Web Dashboard Interaktif (Streamlit + Plotly)
+streamlit run src/dashboard/app.py
 ```
 
 ---
