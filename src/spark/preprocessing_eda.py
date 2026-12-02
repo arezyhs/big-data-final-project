@@ -61,11 +61,23 @@ def load_and_pivot(df_raw: DataFrame) -> DataFrame:
 
 
 def clean_and_impute(df_wide: DataFrame) -> DataFrame:
-    """Pertahankan baris dengan minimal 1 polutan aktif dan imputasi median per stasiun."""
+    """Bersihkan anomali stasiun, filter stasiun <100 jam, dan imputasi median per stasiun."""
     non_null_count = sum(
         F.when(F.col(param).isNotNull(), 1).otherwise(0) for param in TARGET_PARAMETERS
     )
-    df_filtered = df_wide.filter(non_null_count >= 1)
+    # Buang stasiun salah tag non-Indonesia (aksara Kiril) dan pastikan >= 1 polutan aktif
+    df_filtered = df_wide.filter(non_null_count >= 1).filter(
+        ~F.col("location_name").rlike("[\u0400-\u04FF]")
+    )
+
+    # Buang stasiun berdurasi sangat pendek (< 100 jam) agar tidak bias sampel kecil
+    valid_stations = (
+        df_filtered.groupBy("location_id")
+        .count()
+        .filter(F.col("count") >= 100)
+        .select("location_id")
+    )
+    df_filtered = df_filtered.join(valid_stations, on="location_id", how="inner")
 
     # Hitung median per stasiun serta median global sebagai fallback
     station_medians = df_filtered.groupBy("location_id").agg(

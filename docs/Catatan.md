@@ -56,7 +56,7 @@ Berdasarkan pemetaan jurnal baseline di atas, penelitian Kelompok 8 memposisikan
 ## 4. Spesifikasi Dataset & Metode Akuisisi
 * **Sumber Data:** OpenAQ API v3 (`https://api.openaq.org/v3`) — agregator data pemantauan kualitas udara terbuka berskala global.
 * **Sifat Data:** 100% data pengukuran sensor fisik riil (*non-synthetic*), ditarik pada resolusi per jam (*hourly measurements*) untuk rentang waktu **2025 – 2026**.
-* **Cakupan Spasial & Volume Aktual:** 83 stasiun aktif di Indonesia (`iso=ID`) dari total 144 lokasi terdaftar, menghasilkan **182.546 baris mentah** (*long format*, 12,09 MB) dan **175.422 baris bersih** setelah *pivoting* dan pelabelan $t+1$ (melampaui target 50.000–150.000+ baris tanpa perlu menambah negara lain).
+* **Cakupan Spasial & Volume Aktual:** Stasiun aktif di Indonesia (`iso=ID`) yang memenuhi durasi minimal $\ge 100$ jam (stasiun pendek $<100$ jam dan stasiun anomali salah tag negara dibuang saat *cleaning*), menghasilkan **182.546 baris mentah** (*long format*, 12,09 MB) dan **169.976 baris bersih** setelah *pivoting*, pembersihan anomali, dan pelabelan $t+1$ (tetap melampaui target 50.000–150.000+ baris).
 * **Atribut Utama:** `timestamp` (UTC), `location_id`, `location_name`, `city`, `country`, polutan aktif ($\text{PM}_{2.5}$, $\text{PM}_{10}$, $\text{O}_3$; sedangkan $\text{NO}_2$, $\text{SO}_2$, $\text{CO}$ tidak dilaporkan oleh stasiun Indonesia periode ini), serta fitur temporal/lag hasil rekayasa (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`).
 * **Lisensi & Kepatuhan:** Menggunakan akses terautentikasi melalui *API Key* resmi OpenAQ (`X-API-Key`), mematuhi *rate limiting* (60 request/menit, 2.000 request/jam) serta pemecahan kueri per kuartal, dan mencantumkan atribusi sumber terbuka **CC-BY 4.0** / penyedia stasiun asal.
 
@@ -75,14 +75,14 @@ Berdasarkan pemetaan jurnal baseline di atas, penelitian Kelompok 8 memposisikan
 +-------------------------------------------------------------------------+
 | 2. DISTRIBUTED STORAGE (Hadoop Distributed File System / HDFS)          |
 |    - Direktori: /user/kelompok8/air_quality/raw/                        |
-|    - Unggah via scripts/hdfs_upload.sh (hdfs dfs -put)                  |
+|    - Unggah via docker exec kelompok8-namenode hdfs dfs -put            |
 +-------------------------------------------------------------------------+
                                      |
                                      v
 +-------------------------------------------------------------------------+
 | 3. DATA PROCESSING & EDA (src/spark/preprocessing_eda.py)               |
 |    - Read CSV dari HDFS -> Pivot parameter menjadi format tabular lebar |
-|    - Cleaning: filter nilai (<0), deduplikasi, >50% null, imputasi med. |
+|    - Cleaning: filter nilai (<0), deduplikasi, min 1 polutan, med. imp. |
 |    - Labeling: ambang batas ISPU/EPA & pergeseran horizon waktu (t+1)   |
 |    - 3 Query Eksploratif menggunakan Spark SQL (Spasial, Temporal, Ekst)|
 +-------------------------------------------------------------------------+
@@ -114,11 +114,11 @@ Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, networ
 
 ### B. Prapemrosesan, Rekayasa Fitur, & Pelabelan di Apache Spark
 1. **Restrukturisasi (*Pivoting*):** Mengelompokkan data berdasarkan `(timestamp, location_id, location_name, city, country)` dan melakukan `pivot("parameter")` menjadi kolom $[\text{PM}_{2.5}, \text{PM}_{10}, \text{NO}_2, \text{SO}_2, \text{CO}, \text{O}_3]$.
-2. **Validasi & Pembersihan:** Menghapus duplikasi `(timestamp, location_id)`, menyaring nilai negatif ($x < 0$), mempertahankan baris dengan minimal 1 polutan aktif, dan mengimputasi nilai median per stasiun (`percentile_approx`).
+2. **Validasi & Pembersihan:** Menghapus duplikasi `(timestamp, location_id)`, menyaring nilai negatif ($x < 0$), membuang stasiun anomali salah tag negara & stasiun berdurasi $< 100$ jam, mempertahankan baris dengan minimal 1 polutan aktif, dan mengimputasi nilai median per stasiun (`percentile_approx`).
 3. **Rekayasa Fitur & Konstruksi Label ($t+1$):**
    * Menambahkan fitur `hour_utc`, `month_utc`, `pm25_lag1` ($\text{PM}_{2.5}$ pada $t-1$), dan `pm25_diff1` ($\text{PM}_{2.5}(t) - \text{PM}_{2.5}(t-1)$), menghasilkan **7 fitur aktif** bervarians $> 0$: `['pm25', 'pm10', 'o3', 'pm25_lag1', 'pm25_diff1', 'hour_utc', 'month_utc']`.
-   * **Kelas `0` (Baik):** $\text{PM}_{2.5} \le 35.4\ \mu\text{g/m}^3$ dan $\text{PM}_{10} \le 50.0\ \mu\text{g/m}^3$ (107.934 baris / 61,5%).
-   * **Kelas `1` (Tidak Sehat):** Melebihi salah satu ambang batas di atas (67.488 baris / 38,5%).
+   * **Kelas `0` (Baik):** $\text{PM}_{2.5} \le 35.4\ \mu\text{g/m}^3$ dan $\text{PM}_{10} \le 50.0\ \mu\text{g/m}^3$ (102.624 baris / 60,4%).
+   * **Kelas `1` (Tidak Sehat):** Melebihi salah satu ambang batas di atas (67.352 baris / 39,6%).
    * **Mitigasi *Data Leakage*:** Target `label` digeser 1 jam ke depan ($t+1$) per stasiun menggunakan `Window.partitionBy("location_id").orderBy("timestamp")` dan `lead(..., 1)`.
 
 ### C. Analisis Eksploratif (Spark SQL)
@@ -133,24 +133,32 @@ Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, networ
 
 ---
 
-## 7. Ringkasan Hasil Eksperimen & Artefak Reprodusibilitas
+## 7. Ringkasan Hasil Eksperimen (*Time-Based Split* Kronologis 80:20)
 
 ### A. Hasil Uji Skalabilitas `LinearSVC`
 | Skala | Total Baris | Train / Test | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **25%** | 44.073 | 35.302 / 8.771 | 16.704 | 0.8852 | 0.8859 | 0.8852 | 0.8837 |
-| **50%** | 87.895 | 70.213 / 17.682 | 6.541 | 0.8848 | 0.8858 | 0.8848 | 0.8833 |
-| **100%** | 175.422 | 140.304 / 35.118 | 4.649 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
+| **25%** | 42.737 | 34.155 / 8.582 | 15.615 | 0.9000 | 0.8981 | 0.9000 | 0.8981 |
+| **50%** | 85.199 | 68.096 / 17.103 | 5.934 | 0.8929 | 0.8908 | 0.8929 | 0.8908 |
+| **100%** | 169.976 | 135.908 / 34.068 | 7.357 | 0.8964 | 0.8944 | 0.8964 | 0.8946 |
 
-### B. Perbandingan 4 Model Spark MLlib (100% Data)
+### B. Perbandingan 4 Model Spark MLlib (100% Data, `t+1`)
 | Model | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`LinearSVC`** *(Utama)* | 11.805 | 0.8843 | 0.8848 | 0.8843 | 0.8829 |
-| **`LogisticRegression`** | **2.779** | 0.8922 | 0.8918 | 0.8922 | 0.8915 |
-| **`RandomForest`** | 11.427 | 0.9010 | 0.9009 | 0.9010 | 0.9009 |
-| **`GBTClassifier`** | 19.379 | **0.9014** | **0.9012** | **0.9014** | **0.9013** |
+| **`LinearSVC`** *(Utama)* | 8.760 | 0.8964 | 0.8944 | 0.8964 | 0.8946 |
+| **`LogisticRegression`** | **2.111** | 0.8984 | 0.8972 | 0.8984 | 0.8976 |
+| **`RandomForest`** | 11.603 | 0.9030 | 0.9027 | 0.9030 | 0.9028 |
+| **`GBTClassifier`** | 14.957 | **0.9049** | **0.9038** | **0.9049** | **0.9042** |
 
-### C. Artefak Lokal Siap Pakai (Cadangan Non-HDFS)
+### C. Hasil Uji Multi-Horizon 4 Model (`t+1`, `t+3`, `t+6`, `t+24` Jam)
+| Horizon | `LinearSVC` (Acc / F1) | `LogisticRegression` (Acc / F1) | `RandomForest` (Acc / F1) | `GBTClassifier` (Acc / F1) |
+| :---: | :---: | :---: | :---: | :---: |
+| **$t+1$ jam** | 0.8965 / 0.8946 | 0.8985 / 0.8977 | 0.9022 / 0.9021 | **0.9046 / 0.9041** |
+| **$t+3$ jam** | 0.8177 / 0.8130 | 0.8172 / 0.8149 | 0.8433 / 0.8390 | **0.8474 / 0.8427** |
+| **$t+6$ jam** | 0.7842 / 0.7660 | 0.7789 / 0.7690 | **0.8140 / 0.8039** | 0.8063 / 0.7874 |
+| **$t+24$ jam (besok)** | 0.8208 / 0.8095 | 0.8242 / 0.8178 | **0.8259 / 0.8168** | 0.8114 / 0.7918 |
+
+### D. Artefak Lokal Siap Pakai (Cadangan Non-HDFS)
 * **Notebook Interaktif:** `notebooks/AirQuality_BigData_Pipeline.ipynb`
 * **Grafik 300 DPI:** `reports/figures/fig1_*.png` s.d. `fig5_*.png`
 * **Dataset & Metrik:** `data/processed/air_quality_clean.csv`, `data/processed/eda/*.csv`, `data/processed/scalability_metrics.csv`, dan `data/processed/model_comparison.csv`

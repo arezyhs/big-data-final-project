@@ -64,7 +64,7 @@ def load_data() -> pd.DataFrame:
 
 def main():
     st.title("Kualitas Udara Indonesia & Prediksi Spark MLlib")
-    st.caption("Kelompok 8 — Big Data UNESA | Data OpenAQ v3 (2025–2026) • 175.422 observasi per jam")
+    st.caption("Kelompok 8 — Big Data UNESA | Data OpenAQ v3 (2025–2026) • 169.976 observasi bersih (Time-Based Split)")
 
     if not os.path.exists(CLEAN_CSV):
         st.error(f"Dataset bersih tidak ditemukan di {CLEAN_CSV}.")
@@ -135,11 +135,13 @@ def main():
         if os.path.exists(HORIZON_CSV):
             df_h = pd.read_csv(HORIZON_CSV)
             fig_h = go.Figure()
-            for m_name, clr in [("LinearSVC", TEAL), ("RandomForest", AMBER)]:
+            for m_name, clr in [("LinearSVC", TEAL), ("LogisticRegression", BLUE), ("RandomForest", AMBER), ("GBTClassifier", RED)]:
                 sub = df_h[df_h["model"] == m_name].sort_values("horizon_hours")
-                fig_h.add_trace(go.Scatter(x=[f"t+{int(h)} jam" for h in sub["horizon_hours"]], y=(sub["accuracy"] * 100).round(2), mode="lines+markers+text", name=m_name, line=dict(color=clr, width=2.4), text=[f"{v*100:.1f}%" for v in sub["accuracy"]], textposition="top center"))
-            fig_h.update_yaxes(title_text="Accuracy (%)", range=[68, 94])
-            st.plotly_chart(style_fig(fig_h, "Akurasi Prediksi Multi-Horizon (1, 3, 6, 24 Jam)"), use_container_width=True)
+                if sub.empty:
+                    continue
+                fig_h.add_trace(go.Scatter(x=[f"t+{int(h)} jam" for h in sub["horizon_hours"]], y=(sub["accuracy"] * 100).round(2), mode="lines+markers", name=m_name, line=dict(color=clr, width=2.2)))
+            fig_h.update_yaxes(title_text="Accuracy (%)", range=[74, 93])
+            st.plotly_chart(style_fig(fig_h, "Akurasi Multi-Horizon 4 Model (1, 3, 6, 24 Jam)"), use_container_width=True)
 
 
 if __name__ == "__main__":

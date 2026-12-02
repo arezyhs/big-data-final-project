@@ -25,8 +25,8 @@ def plot_raw_and_label_summary(out_dir: str) -> str:
     df_raw = pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])
     param_counts = df_raw["parameter"].value_counts()
 
-    # Gunakan angka aktual hasil preprocessing_eda (175.422 baris bersih) atau hitung dari file jika tersedia
-    label_counts = pd.Series({"Baik (0)": 107934, "Tidak Sehat (1)": 67488})
+    # Gunakan angka aktual hasil preprocessing_eda (169.976 baris bersih)
+    label_counts = pd.Series({"Baik (0)": 102624, "Tidak Sehat (1)": 67352})
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.3))
 
@@ -43,7 +43,7 @@ def plot_raw_and_label_summary(out_dir: str) -> str:
     # Subplot 2: Distribusi Label t+1
     colors_l = ["#16a34a", "#dc2626"]
     bars2 = axes[1].bar(label_counts.index, label_counts.values, color=colors_l)
-    axes[1].set_title("Distribusi Label Target Horizon t+1 (175.422 Baris)", fontweight="bold")
+    axes[1].set_title("Distribusi Label Target Horizon t+1 (169.976 Baris)", fontweight="bold")
     axes[1].set_ylabel("Jumlah Baris Bersih")
     axes[1].set_ylim(0, label_counts.max() * 1.18)
     total = label_counts.sum()
@@ -193,18 +193,23 @@ def plot_multi_horizon(out_dir: str) -> str | None:
         return None
     df_h = pd.read_csv(h_csv)
 
-    fig, ax = plt.subplots(figsize=(8.5, 4.4))
-    for model_name, color, marker in [("LinearSVC", "#2563eb", "o"), ("RandomForest", "#f59e0b", "s")]:
+    fig, ax = plt.subplots(figsize=(9.0, 4.6))
+    for model_name, color, marker in [
+        ("LinearSVC", "#2563eb", "o"),
+        ("LogisticRegression", "#16a34a", "^"),
+        ("RandomForest", "#f59e0b", "s"),
+        ("GBTClassifier", "#dc2626", "D"),
+    ]:
         sub = df_h[df_h["model"] == model_name].sort_values("horizon_hours")
+        if sub.empty:
+            continue
         x_lbl = [f"t+{int(h)} jam" for h in sub["horizon_hours"]]
         y_val = sub["accuracy"] * 100
-        ax.plot(x_lbl, y_val, marker=marker, linewidth=2.3, color=color, label=model_name)
-        for xi, yi in zip(x_lbl, y_val):
-            ax.text(xi, yi + 0.7, f"{yi:.1f}%", ha="center", va="bottom", fontsize=8.5, color=color)
+        ax.plot(x_lbl, y_val, marker=marker, linewidth=2.2, color=color, label=model_name)
 
-    ax.set_title("Perbandingan Akurasi Multi-Horizon (t+1, t+3, t+6, t+24 Jam)", fontweight="bold")
+    ax.set_title("Perbandingan Akurasi 4 Model pada Multi-Horizon (Time-Based Split)", fontweight="bold")
     ax.set_ylabel("Accuracy (%)")
-    ax.set_ylim(68, 94)
+    ax.set_ylim(74, 93)
     ax.legend()
     ax.grid(True, linestyle="--", alpha=0.5)
 

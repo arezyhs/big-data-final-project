@@ -96,6 +96,15 @@ def get_active_feature_cols(df_clean) -> list[str]:
     return active
 
 
+def time_based_split(df, train_ratio: float = 0.8):
+    """Bagi data secara kronologis berdasarkan timestamp (mencegah kebocoran masa depan)."""
+    df_ts = df.withColumn("_ts_epoch", F.unix_timestamp("timestamp"))
+    cutoff = df_ts.approxQuantile("_ts_epoch", [train_ratio], 0.001)[0]
+    train_df = df_ts.filter(F.col("_ts_epoch") <= cutoff).drop("_ts_epoch")
+    test_df = df_ts.filter(F.col("_ts_epoch") > cutoff).drop("_ts_epoch")
+    return train_df, test_df
+
+
 def run_experiment(df_clean, feature_cols: list[str], fraction: float):
     """Jalankan pipeline VectorAssembler -> StandardScaler -> LinearSVC untuk proporsi tertentu."""
     df_sample = (
@@ -104,7 +113,7 @@ def run_experiment(df_clean, feature_cols: list[str], fraction: float):
         else df_clean.sample(withReplacement=False, fraction=fraction, seed=42)
     )
     row_count = df_sample.count()
-    train_df, test_df = df_sample.randomSplit([0.8, 0.2], seed=42)
+    train_df, test_df = time_based_split(df_sample, train_ratio=0.8)
 
     assembler = VectorAssembler(
         inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
@@ -137,7 +146,7 @@ def run_experiment(df_clean, feature_cols: list[str], fraction: float):
 
 def run_model_comparison(df_clean, feature_cols: list[str]) -> list[dict]:
     """Bandingkan LinearSVC vs LogisticRegression, RandomForest, dan GBTClassifier (100% data)."""
-    train_df, test_df = df_clean.randomSplit([0.8, 0.2], seed=42)
+    train_df, test_df = time_based_split(df_clean, train_ratio=0.8)
     train_df = train_df.cache()
     test_df = test_df.cache()
     train_rows = train_df.count()
@@ -185,7 +194,7 @@ def run_model_comparison(df_clean, feature_cols: list[str]) -> list[dict]:
 
 
 def run_multi_horizon(df_clean, feature_cols: list[str], horizons: list[int]) -> list[dict]:
-    """Uji degradasi performa LinearSVC & RandomForest pada berbagai horizon (t+1, t+3, t+6, t+24)."""
+    """Uji degradasi performa 4 model MLlib pada berbagai horizon (t+1, t+3, t+6, t+24)."""
     window_spec = Window.partitionBy("location_id").orderBy("timestamp")
     assembler = VectorAssembler(
         inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
@@ -202,13 +211,15 @@ def run_multi_horizon(df_clean, feature_cols: list[str], horizons: list[int]) ->
             .cache()
         )
         row_count = df_h.count()
-        train_df, test_df = df_h.randomSplit([0.8, 0.2], seed=42)
+        train_df, test_df = time_based_split(df_h, train_ratio=0.8)
         train_df = train_df.cache()
         test_df = test_df.cache()
 
         models = [
             ("LinearSVC", LinearSVC(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1)),
+            ("LogisticRegression", LogisticRegression(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.01)),
             ("RandomForest", RandomForestClassifier(featuresCol="scaled_features", labelCol="label", numTrees=50, maxDepth=8, seed=42)),
+            ("GBTClassifier", GBTClassifier(featuresCol="scaled_features", labelCol="label", maxIter=30, maxDepth=5, seed=42)),
         ]
         for name, clf in models:
             print(f"\n--- Multi-Horizon t+{h} jam | Model: {name} ---")
