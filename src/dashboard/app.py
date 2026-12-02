@@ -119,6 +119,16 @@ st.markdown(
       table.clean-tbl tbody tr:hover td {
         background: #172033;
       }
+      .chart-note {
+        font-size: 12.5px;
+        color: #94a3b8;
+        background: #0f172a;
+        border-left: 3px solid #334155;
+        padding: 8px 12px;
+        margin: -6px 0 14px 0;
+        border-radius: 0 4px 4px 0;
+        line-height: 1.45;
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -192,6 +202,11 @@ def kpi_box(label: str, value: str, note: str, variant: str = "") -> str:
         f'<div class="kpi-note">{note}</div>'
         f"</div>"
     )
+
+
+def chart_note(text: str) -> None:
+    """Tampilkan keterangan singkat apa yang ditunjukkan grafik dan cara membacanya."""
+    st.markdown(f'<div class="chart-note">{text}</div>', unsafe_allow_html=True)
 
 
 def main():
@@ -295,6 +310,10 @@ def main():
             elif param_choice == "pm10":
                 fig_ts.add_hline(y=THRESHOLD_PM10, line_dash="dash", line_color=PALETTE["red"], annotation_text=f"Batas {THRESHOLD_PM10}")
             st.plotly_chart(style_fig(fig_ts, ts_title, height=370), use_container_width=True)
+            chart_note(
+                "<b>Cara membaca:</b> Garis biru menunjukkan konsentrasi polutan sepanjang waktu. "
+                "Titik yang melewati <b>garis putus-putus merah</b> menandakan kualitas udara pada jam/hari tersebut melebihi baku mutu (status <i>Tidak Sehat</i>)."
+            )
 
             col_a, col_b = st.columns([3, 2])
             with col_a:
@@ -308,11 +327,16 @@ def main():
                         fillcolor="rgba(20, 184, 166, 0.14)",
                         line=dict(color=PALETTE["teal"], width=2.2),
                         name="Rata-rata PM2.5",
+                        hovertemplate="Jam %{x:02d}:00 WIB<br>Rata-rata PM2.5: %{y:.2f} µg/m³<extra></extra>",
                     )
                 )
                 fig_diurnal.update_xaxes(dtick=2, title_text="Jam (WIB)")
                 fig_diurnal.update_yaxes(title_text="PM2.5 (µg/m³)")
-                st.plotly_chart(style_fig(fig_diurnal, f"Pola Diurnal Harian — {selected_station}", height=340), use_container_width=True)
+                st.plotly_chart(style_fig(fig_diurnal, f"Pola Diurnal Harian (Rata-Rata per Jam) — {selected_station}", height=340), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Menggabungkan seluruh hari untuk melihat <b>jam berapa polusi paling tinggi</b> dalam siklus 24 jam (WIB), "
+                    "misalnya puncak pada pagi atau malam hari saat akumulasi asap/lalu lintas."
+                )
 
             with col_b:
                 cnt = df_filtered["status_label"].value_counts()
@@ -323,10 +347,14 @@ def main():
                         marker_color=[PALETTE["teal"] if k == "Baik" else PALETTE["red"] for k in cnt.index],
                         text=[f"{v:,}" for v in cnt.values],
                         textposition="auto",
+                        hovertemplate="Status %{x}<br>Jumlah: %{y:,} jam<extra></extra>",
                     )
                 )
-                fig_bar_lbl.update_yaxes(title_text="Jumlah Jam")
-                st.plotly_chart(style_fig(fig_bar_lbl, "Distribusi Kelas Target (t+1)", height=340), use_container_width=True)
+                fig_bar_lbl.update_yaxes(title_text="Jumlah Jam Observasi")
+                st.plotly_chart(style_fig(fig_bar_lbl, "Proporsi Target Prediksi 1 Jam ke Depan (t+1)", height=340), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Perbandingan jumlah jam berstatus <i>Baik</i> vs <i>Tidak Sehat</i> pada 1 jam berikutnya (<i>t+1</i>) yang menjadi target klasifikasi model ML."
+                )
 
     # ==================== TAB 2: PERINGKAT STASIUN (SPARK SQL) ====================
     with tab2:
@@ -342,11 +370,17 @@ def main():
                         marker_color=PALETTE["red"],
                         text=[f"{v:.1f}" for v in top10_sp["avg_pm25"]],
                         textposition="outside",
+                        customdata=top10_sp[["total_hours", "max_pm25"]].values,
+                        hovertemplate="<b>%{y}</b><br>Rata-rata PM2.5: %{x:.2f} µg/m³<br>Maksimum: %{customdata[1]:.1f} µg/m³<br>Total rekaman: %{customdata[0]:,} jam<extra></extra>",
                     )
                 )
                 fig_sp.add_vline(x=THRESHOLD_PM25, line_dash="dash", line_color="#e2e8f0")
                 fig_sp.update_xaxes(title_text="Rata-Rata PM2.5 (µg/m³)", range=[0, top10_sp["avg_pm25"].max() * 1.15])
                 st.plotly_chart(style_fig(fig_sp, "10 Stasiun dengan Rata-Rata PM2.5 Tertinggi", height=420), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Menunjukkan tingkat <b>keparahan rata-rata polusi</b> di tiap stasiun sepanjang periode aktifnya. "
+                    "Garis putus-putus adalah batas aman PM2.5 (35.4 µg/m³)."
+                )
 
             with col_s2:
                 top10_ex = df_extreme.head(10).iloc[::-1]
@@ -358,10 +392,16 @@ def main():
                         marker_color=PALETTE["amber"],
                         text=[f"{v:.1f}%" for v in top10_ex["unhealthy_pct"]],
                         textposition="outside",
+                        customdata=top10_ex[["unhealthy_hours", "total_hours"]].values,
+                        hovertemplate="<b>%{y}</b><br>Proporsi Tidak Sehat: %{x:.2f}%<br>(%{customdata[0]:,} dari %{customdata[1]:,} total jam tercatat)<extra></extra>",
                     )
                 )
-                fig_ex.update_xaxes(title_text="Persentase Jam Tidak Sehat (%)", range=[0, 112])
-                st.plotly_chart(style_fig(fig_ex, "10 Stasiun dengan Frekuensi Tidak Sehat Tertinggi", height=420), use_container_width=True)
+                fig_ex.update_xaxes(title_text="% dari Total Jam Aktif Stasiun", range=[0, 115])
+                st.plotly_chart(style_fig(fig_ex, "10 Stasiun Paling Sering Tidak Sehat (% Total Jam Aktif)", height=420), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Bukan persentase dari 24 jam sehari, melainkan <b>proporsi dari seluruh jam sensor aktif</b> yang melampaui baku mutu. "
+                    "Contoh: 95% artinya ~1.306 dari 1.374 jam pengamatan stasiun tersebut berstatus <i>Tidak Sehat</i>."
+                )
 
             st.markdown("#### Tabel Ringkasan Spasial (Output Spark SQL)")
             render_table(df_spatial, max_height=320)
@@ -386,6 +426,10 @@ def main():
             fig_scale.update_yaxes(title_text="Skor (%)", range=[85, 92], secondary_y=False)
             fig_scale.update_yaxes(title_text="Waktu (detik)", secondary_y=True)
             st.plotly_chart(style_fig(fig_scale, "Uji Skalabilitas LinearSVC (25%, 50%, 100% Dataset)", height=380), use_container_width=True)
+            chart_note(
+                "<b>Maksud grafik:</b> Menguji apakah <b>LinearSVC</b> tetap stabil saat volume data dilipatgandakan (44 ribu → 175 ribu baris). "
+                "Garis Accuracy &amp; F1-Score bertahan stabil di ~88.4%, sementara waktu eksekusi pada 50% &amp; 100% lebih cepat (6.5s &amp; 4.6s) setelah <i>JVM/cache warmup</i> pada tahap 25%."
+            )
             render_table(df_scale, max_height=200)
 
         if df_comp is not None:
@@ -408,6 +452,9 @@ def main():
                 fig_m.update_layout(barmode="group")
                 fig_m.update_yaxes(title_text="Skor (%)", range=[84, 93])
                 st.plotly_chart(style_fig(fig_m, "Perbandingan Metrik 4 Model Spark MLlib", height=360), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Model non-linear (<i>GBTClassifier</i> 90.14% &amp; <i>RandomForest</i> 90.10%) unggul ~1.7% dibanding model linear (<i>LinearSVC</i> 88.43%) karena mampu menangkap pola interaksi jam &amp; polutan."
+                )
 
             with col_m2:
                 fig_t = go.Figure(
@@ -421,6 +468,9 @@ def main():
                 )
                 fig_t.update_yaxes(title_text="Waktu (detik)", range=[0, df_comp["execution_time_s"].max() * 1.18])
                 st.plotly_chart(style_fig(fig_t, "Waktu Eksekusi Training + Evaluasi (100% Data)", height=360), use_container_width=True)
+                chart_note(
+                    "<b>Maksud grafik:</b> Menunjukkan <i>trade-off</i> kecepatan vs akurasi: <i>LogisticRegression</i> tercepat (2.78s), sedangkan <i>GBTClassifier</i> paling akurat namun paling lambat (19.38s)."
+                )
 
             render_table(df_comp, max_height=220)
 
