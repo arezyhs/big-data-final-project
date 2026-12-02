@@ -1,6 +1,7 @@
 """Data Acquisition: Ekstraksi data kualitas udara per jam dari OpenAQ API v3."""
 
 import argparse
+from datetime import datetime, timezone
 import os
 import sys
 import time
@@ -51,23 +52,38 @@ def parse_args():
     return parser.parse_args()
 
 
-def safe_get(session: requests.Session, url: str, params: dict | None = None) -> dict:
-    """Lakukan HTTP GET dengan penanganan rate-limit (HTTP 429) dan retry."""
+def safe_get(session: requests.Session, url: str, params: dict | None = None) -> dict | None:
+    """Lakukan HTTP GET dengan penanganan rate-limit (429), timeout (408/5xx), dan retry."""
     retries = 0
+    max_retries = 5
     while True:
-        resp = session.get(url, params=params, timeout=30)
+        try:
+            resp = session.get(url, params=params, timeout=60)
+        except requests.exceptions.RequestException as exc:
+            if retries < max_retries:
+                retries += 1
+                wait_sec = 5 * retries
+                print(f"[Network/Timeout] {exc}. Retry {retries}/{max_retries} dalam {wait_sec}s...")
+                time.sleep(wait_sec)
+                continue
+            print(f"[Error] Gagal permanen setelah {max_retries} retry: {url}")
+            return None
+
         if resp.status_code == 429:
             reset_sec = int(resp.headers.get("x-ratelimit-reset", 60))
             wait_sec = max(reset_sec, 5)
             print(f"[Rate Limit 429] Menunggu {wait_sec} detik...")
             time.sleep(wait_sec)
             continue
-        if resp.status_code >= 500 and retries < 3:
-            retries += 1
-            wait_sec = 5 * retries
-            print(f"[Server {resp.status_code}] Retry {retries}/3 dalam {wait_sec} detik...")
-            time.sleep(wait_sec)
-            continue
+        if resp.status_code in (408, 500, 502, 503, 504):
+            if retries < max_retries:
+                retries += 1
+                wait_sec = 5 * retries
+                print(f"[HTTP {resp.status_code}] Retry {retries}/{max_retries} dalam {wait_sec} detik...")
+                time.sleep(wait_sec)
+                continue
+            print(f"[Error] HTTP {resp.status_code} setelah {max_retries} retry: {url}")
+            return None
         resp.raise_for_status()
 
         # Jaga laju di bawah 60 req/menit (akun gratis OpenAQ v3)
@@ -89,6 +105,8 @@ def fetch_locations(session: requests.Session, iso_code: str, max_locations: int
             f"{OPENAQ_BASE_URL}/locations",
             params={"iso": iso_code, "limit": 100, "page": page},
         )
+        if not data:
+            break
         results = data.get("results", [])
         if not results:
             break
@@ -101,30 +119,60 @@ def fetch_locations(session: requests.Session, iso_code: str, max_locations: int
     return locations
 
 
+def iter_quarter_ranges(date_from: str, date_to: str) -> list[tuple[str, str]]:
+    """Pecah rentang tanggal menjadi potongan 3 bulanan agar tidak terkena 408 deep pagination."""
+    start = datetime.fromisoformat(date_from.replace("Z", "+00:00"))
+    end = datetime.fromisoformat(date_to.replace("Z", "+00:00"))
+    now_utc = datetime.now(timezone.utc)
+    if end > now_utc:
+        end = now_utc
+
+    ranges = []
+    cur = start
+    while cur < end:
+        # Tambah ~3 bulan (90 hari) per chunk
+        nxt_month = cur.month + 3
+        nxt_year = cur.year + (nxt_month - 1) // 12
+        nxt_month = ((nxt_month - 1) % 12) + 1
+        nxt = cur.replace(year=nxt_year, month=nxt_month, day=1, hour=0, minute=0, second=0)
+        chunk_end = min(nxt, end)
+        ranges.append(
+            (
+                cur.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                chunk_end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            )
+        )
+        cur = chunk_end
+    return ranges
+
+
 def fetch_sensor_hours(
     session: requests.Session, sensor_id: int, date_from: str, date_to: str
 ) -> list[dict]:
-    """Ambil seluruh data rata-rata per jam untuk satu sensor."""
+    """Ambil seluruh data rata-rata per jam untuk satu sensor secara bertahap per kuartal."""
     rows = []
-    page = 1
-    while True:
-        data = safe_get(
-            session,
-            f"{OPENAQ_BASE_URL}/sensors/{sensor_id}/hours",
-            params={
-                "datetime_from": date_from,
-                "datetime_to": date_to,
-                "limit": 1000,
-                "page": page,
-            },
-        )
-        results = data.get("results", [])
-        if not results:
-            break
-        rows.extend(results)
-        if len(results) < 1000:
-            break
-        page += 1
+    for chunk_from, chunk_to in iter_quarter_ranges(date_from, date_to):
+        page = 1
+        while True:
+            data = safe_get(
+                session,
+                f"{OPENAQ_BASE_URL}/sensors/{sensor_id}/hours",
+                params={
+                    "datetime_from": chunk_from,
+                    "datetime_to": chunk_to,
+                    "limit": 1000,
+                    "page": page,
+                },
+            )
+            if not data:
+                break
+            results = data.get("results", [])
+            if not results:
+                break
+            rows.extend(results)
+            if len(results) < 1000:
+                break
+            page += 1
     return rows
 
 

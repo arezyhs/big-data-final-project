@@ -62,7 +62,16 @@ def evaluate_predictions(predictions) -> dict:
     return metrics
 
 
-def run_experiment(df_clean, fraction: float):
+def get_active_feature_cols(df_clean) -> list[str]:
+    """Pilih kolom fitur yang tersedia dan memiliki varians > 0 agar StandardScaler aman."""
+    candidate_cols = TARGET_PARAMETERS + ["pm25_lag1", "pm25_diff1", "hour_utc", "month_utc"]
+    present_cols = [c for c in candidate_cols if c in df_clean.columns]
+    stats = df_clean.agg(*[F.stddev(c).alias(c) for c in present_cols]).collect()[0]
+    active = [c for c in present_cols if stats[c] is not None and float(stats[c]) > 0.0]
+    return active
+
+
+def run_experiment(df_clean, feature_cols: list[str], fraction: float):
     """Jalankan pipeline VectorAssembler -> StandardScaler -> LinearSVC untuk proporsi tertentu."""
     df_sample = (
         df_clean
@@ -73,7 +82,7 @@ def run_experiment(df_clean, fraction: float):
     train_df, test_df = df_sample.randomSplit([0.8, 0.2], seed=42)
 
     assembler = VectorAssembler(
-        inputCols=TARGET_PARAMETERS, outputCol="raw_features", handleInvalid="skip"
+        inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
     )
     scaler = StandardScaler(
         inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True
@@ -116,12 +125,14 @@ def main():
     try:
         print(f"Membaca dataset bersih dari: {input_path}")
         df_clean = spark.read.parquet(input_path).cache()
+        feature_cols = get_active_feature_cols(df_clean)
+        print(f"Fitur aktif untuk LinearSVC ({len(feature_cols)}): {feature_cols}")
 
         experiment_rows = []
         last_predictions = None
         for frac in sorted(args.fractions):
             print(f"\n--- Menjalankan Uji Skalabilitas: {int(frac * 100)}% ---")
-            res, preds = run_experiment(df_clean, frac)
+            res, preds = run_experiment(df_clean, feature_cols, frac)
             experiment_rows.append(res)
             last_predictions = preds
             print(res)

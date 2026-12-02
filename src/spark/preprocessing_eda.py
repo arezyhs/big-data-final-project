@@ -61,12 +61,11 @@ def load_and_pivot(df_raw: DataFrame) -> DataFrame:
 
 
 def clean_and_impute(df_wide: DataFrame) -> DataFrame:
-    """Hapus baris dengan kekosongan >50% fitur dan imputasi median per stasiun."""
+    """Pertahankan baris dengan minimal 1 polutan aktif dan imputasi median per stasiun."""
     non_null_count = sum(
         F.when(F.col(param).isNotNull(), 1).otherwise(0) for param in TARGET_PARAMETERS
     )
-    min_required = len(TARGET_PARAMETERS) / 2.0  # >50% kosong dibuang -> minimal >= 3 terisi
-    df_filtered = df_wide.filter(non_null_count >= min_required)
+    df_filtered = df_wide.filter(non_null_count >= 1)
 
     # Hitung median per stasiun serta median global sebagai fallback
     station_medians = df_filtered.groupBy("location_id").agg(
@@ -95,19 +94,26 @@ def clean_and_impute(df_wide: DataFrame) -> DataFrame:
 
 
 def add_t_plus_1_label(df_clean: DataFrame) -> DataFrame:
-    """Konstruksi label biner (0=Baik, 1=Tidak Sehat) untuk horizon t+1 per stasiun."""
-    df_status = df_clean.withColumn(
-        "is_unhealthy_t",
-        F.when(
-            (F.col("pm25") > THRESHOLD_PM25) | (F.col("pm10") > THRESHOLD_PM10),
-            1.0,
-        ).otherwise(0.0),
+    """Tambah fitur temporal/lag dan konstruksi label biner (0=Baik, 1=Tidak Sehat) untuk t+1."""
+    window_spec = Window.partitionBy("location_id").orderBy("timestamp")
+
+    df_feat = (
+        df_clean.withColumn("hour_utc", F.hour("timestamp").cast(DoubleType()))
+        .withColumn("month_utc", F.month("timestamp").cast(DoubleType()))
+        .withColumn("pm25_lag1", F.lag("pm25", 1).over(window_spec))
+        .withColumn("pm25_diff1", F.col("pm25") - F.col("pm25_lag1"))
+        .withColumn(
+            "is_unhealthy_t",
+            F.when(
+                (F.col("pm25") > THRESHOLD_PM25) | (F.col("pm10") > THRESHOLD_PM10),
+                1.0,
+            ).otherwise(0.0),
+        )
     )
 
-    window_spec = Window.partitionBy("location_id").orderBy("timestamp")
     df_labeled = (
-        df_status.withColumn("label", F.lead("is_unhealthy_t", 1).over(window_spec))
-        .filter(F.col("label").isNotNull())
+        df_feat.withColumn("label", F.lead("is_unhealthy_t", 1).over(window_spec))
+        .filter(F.col("pm25_lag1").isNotNull() & F.col("label").isNotNull())
     )
     return df_labeled
 
