@@ -1,0 +1,11 @@
+feature,present,observed_coverage_pct,std_after_impute,selected,reason
+pm25,True,100.0,26.614495,True,ok
+pm10,True,0.41,1.755417,False,cakupan observasi 0.41% < 10%
+no2,True,0.0,0.0,False,std = 0 setelah imputasi
+so2,True,0.0,0.0,False,std = 0 setelah imputasi
+co,True,0.0,0.0,False,std = 0 setelah imputasi
+o3,True,0.52,0.000813,False,cakupan observasi 0.52% < 10%
+pm25_lag1,True,100.0,26.657822,True,ok
+pm25_diff1,True,100.0,13.841358,True,ok
+hour_utc,True,100.0,6.919277,True,ok
+month_utc,True,100.0,2.802184,True,ok

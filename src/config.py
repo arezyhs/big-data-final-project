@@ -24,13 +24,22 @@ DATE_TO = "2026-12-31T23:59:59Z"
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCAL_RAW_CSV = os.path.join(PROJECT_ROOT, "data", "raw", "openaq_raw.csv")
 LOCAL_PROCESSED_DIR = os.path.join(PROJECT_ROOT, "data", "processed")
+LOCAL_CLEAN_CSV = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.csv")
+LOCAL_BASE_PARQUET = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_base.parquet")
+LOCAL_EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
 
 HDFS_NAMENODE = os.getenv("HDFS_NAMENODE", "hdfs://localhost:9000")
 HDFS_BASE_PATH = os.getenv("HDFS_BASE_PATH", "/user/kelompok8/air_quality")
 HDFS_RAW_CSV = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/raw/openaq_raw.csv"
 HDFS_CLEAN_PARQUET = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/processed/air_quality_clean.parquet"
+HDFS_BASE_PARQUET = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/processed/air_quality_base.parquet"
 HDFS_EDA_DIR = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/eda"
 HDFS_RESULTS_DIR = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/results"
+HDFS_QUALITY_DIR = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/results/quality"
+
+# Fitur polutan hanya dipakai jika benar-benar terukur pada minimal 10% baris.
+# Mencegah fitur yang hampir seluruhnya hasil imputasi mendominasi model.
+MIN_OBSERVED_COVERAGE = 0.10
 
 # --- Ambang Batas Label Kualitas Udara (Mengacu ISPU KLHK / US EPA) ---
 # Kelas 0: Baik (memenuhi baku mutu), Kelas 1: Tidak Sehat (melebihi ambang batas)

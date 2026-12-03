@@ -16,9 +16,14 @@ data/processed/*.csv
 !data/processed/scalability_metrics.csv
 !data/processed/model_comparison.csv
 !data/processed/horizon_metrics.csv
+!data/processed/data_quality_report.csv
+!data/processed/feature_quality.csv
 data/processed/*.json
 data/processed/*.parquet
 *.log
+
+# Temporary assets (PDF font embedding)
+.tmp_fonts/
 
 # Spark & Hadoop artifacts
 spark-warehouse/

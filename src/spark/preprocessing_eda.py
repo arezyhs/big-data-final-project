@@ -1,5 +1,7 @@
 """PySpark Preprocessing, Labeling (t+1), dan Exploratory Data Analysis (Spark SQL)."""
 
+from __future__ import annotations
+
 import argparse
 import os
 from pyspark.sql import DataFrame, Window
@@ -7,14 +9,21 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType
 
 from src.config import (
+    HDFS_BASE_PARQUET,
     HDFS_CLEAN_PARQUET,
     HDFS_EDA_DIR,
+    HDFS_QUALITY_DIR,
     HDFS_RAW_CSV,
+    LOCAL_BASE_PARQUET,
+    LOCAL_CLEAN_CSV,
+    LOCAL_EDA_DIR,
     LOCAL_PROCESSED_DIR,
     LOCAL_RAW_CSV,
     TARGET_PARAMETERS,
-    THRESHOLD_PM10,
-    THRESHOLD_PM25,
+)
+from src.spark.feature_engineering import (
+    add_base_features,
+    add_observed_flags,
 )
 from src.spark.utils import create_spark_session
 
@@ -105,32 +114,9 @@ def clean_and_impute(df_wide: DataFrame) -> DataFrame:
     return df_joined
 
 
-def add_t_plus_1_label(df_clean: DataFrame) -> DataFrame:
-    """Tambah fitur temporal/lag dan konstruksi label biner (0=Baik, 1=Tidak Sehat) untuk t+1."""
-    window_spec = Window.partitionBy("location_id").orderBy("timestamp")
-
-    df_feat = (
-        df_clean.withColumn("hour_utc", F.hour("timestamp").cast(DoubleType()))
-        .withColumn("month_utc", F.month("timestamp").cast(DoubleType()))
-        .withColumn("pm25_lag1", F.lag("pm25", 1).over(window_spec))
-        .withColumn("pm25_diff1", F.col("pm25") - F.col("pm25_lag1"))
-        .withColumn(
-            "is_unhealthy_t",
-            F.when(
-                (F.col("pm25") > THRESHOLD_PM25) | (F.col("pm10") > THRESHOLD_PM10),
-                1.0,
-            ).otherwise(0.0),
-        )
-    )
-
-    df_labeled = (
-        df_feat.withColumn("label", F.lead("is_unhealthy_t", 1).over(window_spec))
-        .filter(F.col("pm25_lag1").isNotNull() & F.col("label").isNotNull())
-    )
-    return df_labeled
-
-
-def run_eda_queries(spark, df_labeled: DataFrame, eda_dir: str) -> None:
+def run_eda_queries(
+    spark, df_labeled: DataFrame, eda_dir: str, local_eda_dir: str = LOCAL_EDA_DIR
+) -> None:
     """Jalankan minimal 3 skenario analisis eksploratif menggunakan Spark SQL."""
     df_labeled.createOrReplaceTempView("air_quality")
 
@@ -200,6 +186,82 @@ def run_eda_queries(spark, df_labeled: DataFrame, eda_dir: str) -> None:
     q_temporal.coalesce(1).write.mode("overwrite").option("header", True).csv(f"{eda_dir}/temporal")
     q_extreme.coalesce(1).write.mode("overwrite").option("header", True).csv(f"{eda_dir}/extreme")
 
+    # Cadangan lokal agar notebook/dashboard/grafik tetap reproducible tanpa HDFS.
+    os.makedirs(local_eda_dir, exist_ok=True)
+    q_spatial.toPandas().to_csv(
+        os.path.join(local_eda_dir, "eda_spatial.csv"), index=False
+    )
+    q_temporal.toPandas().to_csv(
+        os.path.join(local_eda_dir, "eda_temporal.csv"), index=False
+    )
+    q_extreme.toPandas().to_csv(
+        os.path.join(local_eda_dir, "eda_extreme.csv"), index=False
+    )
+    print(f"EDA lokal tersimpan di: {local_eda_dir}")
+
+
+def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled: DataFrame) -> list[dict]:
+    """Hitung statistik kualitas data yang dipakai di dokumentasi & artikel."""
+    raw_rows = df_raw.count()
+    raw_stations = df_raw.select("location_id").distinct().count()
+    clean_rows = df_clean.count()
+    clean_stations = df_clean.select("location_id").distinct().count()
+    labeled_rows = df_labeled.count()
+
+    label_counts = {int(row["label"]): row["count"] for row in df_labeled.groupBy("label").count().collect()}
+
+    # Validasi kontinuitas jam: berapa persen transisi tepat 1 jam?
+    window_spec = Window.partitionBy("location_id").orderBy("timestamp")
+    gaps = (
+        df_clean.withColumn(
+            "_gap_hours",
+            (F.unix_timestamp("timestamp") - F.unix_timestamp(F.lag("timestamp").over(window_spec)))
+            / F.lit(3600.0),
+        )
+        .filter(F.col("_gap_hours").isNotNull())
+    )
+    transitions = gaps.count()
+    exact_one_hour = gaps.filter(F.col("_gap_hours") == 1.0).count()
+    greater_than_one_hour = gaps.filter(F.col("_gap_hours") > 1.0).count()
+
+    # Cakupan dihitung pada dataset final (setelah filter label) agar konsisten
+    # dengan audit fitur di mllib_pipeline.py.
+    coverage_row = df_labeled.agg(
+        *[F.avg(f"{p}_observed").alias(p) for p in TARGET_PARAMETERS]
+    ).collect()[0]
+
+    def pct(num: int, den: int) -> float:
+        return round(100.0 * num / den, 2) if den else 0.0
+
+    report = [
+        {"metric": "raw_rows", "value": raw_rows},
+        {"metric": "raw_stations", "value": raw_stations},
+        {"metric": "clean_rows_before_label", "value": clean_rows},
+        {"metric": "clean_stations", "value": clean_stations},
+        {"metric": "labeled_rows", "value": labeled_rows},
+        {"metric": "label_0_baik", "value": label_counts.get(0, 0)},
+        {"metric": "label_1_tidak_sehat", "value": label_counts.get(1, 0)},
+        {"metric": "label_0_pct", "value": pct(label_counts.get(0, 0), labeled_rows)},
+        {"metric": "label_1_pct", "value": pct(label_counts.get(1, 0), labeled_rows)},
+        {"metric": "hour_transitions", "value": transitions},
+        {"metric": "gap_exact_1h", "value": exact_one_hour},
+        {"metric": "gap_exact_1h_pct", "value": pct(exact_one_hour, transitions)},
+        {"metric": "gap_gt_1h", "value": greater_than_one_hour},
+        {"metric": "gap_gt_1h_pct", "value": pct(greater_than_one_hour, transitions)},
+    ]
+    for param in TARGET_PARAMETERS:
+        report.append(
+            {
+                "metric": f"observed_{param}_pct",
+                "value": round(100.0 * float(coverage_row[param] or 0.0), 2),
+            }
+        )
+
+    # Samakan tipe seluruh nilai agar Spark tidak gagal merge LongType/DoubleType.
+    for row in report:
+        row["value"] = float(row["value"])
+    return report
+
 
 def main():
     args = parse_args()
@@ -212,27 +274,59 @@ def main():
     eda_dir = args.eda_dir or (
         os.path.join(LOCAL_PROCESSED_DIR, "eda") if args.local else HDFS_EDA_DIR
     )
+    base_path = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_base.parquet") if args.local else HDFS_BASE_PARQUET
+    local_eda_dir = os.path.join(LOCAL_PROCESSED_DIR, "eda")
 
     spark = create_spark_session("Kelompok8-AirQuality-Preprocessing-EDA", local_mode=args.local)
     try:
         print(f"Membaca dataset mentah dari: {input_path}")
-        df_raw = spark.read.option("header", True).csv(input_path)
+        df_raw = spark.read.option("header", True).csv(input_path).cache()
         print("Skema dataset mentah:")
         df_raw.printSchema()
         print(f"Jumlah baris mentah (long format): {df_raw.count()}")
 
-        df_wide = load_and_pivot(df_raw)
-        df_clean = clean_and_impute(df_wide)
-        df_labeled = add_t_plus_1_label(df_clean).cache()
+        df_wide = add_observed_flags(load_and_pivot(df_raw)).cache()
+        df_clean = clean_and_impute(df_wide).cache()
+
+        # Basis fitur pada seluruh baris bersih (label boleh null). Dipakai untuk
+        # uji multi-horizon agar t+3/t+6/t+24 tidak bias oleh filter label t+1.
+        df_base = add_base_features(df_clean).cache()
+        df_labeled = df_base.filter(
+            F.col("pm25_lag1").isNotNull() & F.col("label").isNotNull()
+        ).cache()
 
         total_clean = df_labeled.count()
         print(f"Jumlah baris bersih setelah pivot, cleaning, & labeling t+1: {total_clean}")
         df_labeled.groupBy("label").count().show()
 
-        run_eda_queries(spark, df_labeled, eda_dir)
+        run_eda_queries(spark, df_labeled, eda_dir, local_eda_dir)
 
         print(f"Menyimpan dataset bersih ke: {output_path}")
         df_labeled.write.mode("overwrite").parquet(output_path)
+
+        print(f"Menyimpan basis fitur multi-horizon ke: {base_path}")
+        df_base.write.mode("overwrite").parquet(base_path)
+
+        # Ekspor CSV lokal (dashboard, notebook, dan generator grafik).
+        os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
+        df_labeled.orderBy("location_id", "timestamp").toPandas().to_csv(
+            LOCAL_CLEAN_CSV, index=False
+        )
+        print(f"Dataset bersih lokal tersimpan di: {LOCAL_CLEAN_CSV}")
+
+        # Laporan kualitas data untuk dokumentasi dan artikel.
+        report_rows = build_data_quality_report(df_raw, df_clean, df_labeled)
+        report_df = spark.createDataFrame(report_rows)
+        report_local_path = os.path.join(LOCAL_PROCESSED_DIR, "data_quality_report.csv")
+        report_df.orderBy("metric").toPandas().to_csv(report_local_path, index=False)
+        print(f"Laporan kualitas data lokal tersimpan di: {report_local_path}")
+        print(report_df.orderBy("metric").toPandas().to_string(index=False))
+
+        if not args.local:
+            report_df.coalesce(1).write.mode("overwrite").option("header", True).csv(
+                f"{HDFS_QUALITY_DIR}/data_quality_report"
+            )
+            print(f"Laporan kualitas data HDFS tersimpan di: {HDFS_QUALITY_DIR}/data_quality_report")
     finally:
         spark.stop()
 

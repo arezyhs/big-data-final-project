@@ -63,14 +63,16 @@ def load_data() -> pd.DataFrame:
 
 
 def main():
-    st.title("Kualitas Udara Indonesia & Prediksi Spark MLlib")
-    st.caption("Kelompok 8 — Big Data UNESA | Data OpenAQ v3 (2025–2026) • 169.976 observasi bersih (Time-Based Split)")
-
     if not os.path.exists(CLEAN_CSV):
         st.error(f"Dataset bersih tidak ditemukan di {CLEAN_CSV}.")
         return
 
     df_all = load_data()
+    st.title("Kualitas Udara Indonesia & Prediksi Spark MLlib")
+    st.caption(
+        "Kelompok 8 — Big Data UNESA | Data OpenAQ v3 (2025–2026) • "
+        f"{len(df_all):,} observasi bersih (Time-Based Split)"
+    )
 
     # --- Sidebar Filter ---
     with st.sidebar:

@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-from src.config import LOCAL_PROCESSED_DIR, LOCAL_RAW_CSV, PROJECT_ROOT
+from src.config import LOCAL_CLEAN_CSV, LOCAL_PROCESSED_DIR, LOCAL_RAW_CSV, PROJECT_ROOT
 
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "reports", "figures")
 EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
@@ -25,8 +25,16 @@ def plot_raw_and_label_summary(out_dir: str) -> str:
     df_raw = pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])
     param_counts = df_raw["parameter"].value_counts()
 
-    # Gunakan angka aktual hasil preprocessing_eda (169.976 baris bersih)
-    label_counts = pd.Series({"Baik (0)": 102624, "Tidak Sehat (1)": 67352})
+    # Baca distribusi label langsung dari dataset bersih agar tidak pernah stale.
+    df_clean = pd.read_csv(LOCAL_CLEAN_CSV, usecols=["label"])
+    raw_counts = df_clean["label"].value_counts()
+    label_counts = pd.Series(
+        {
+            "Baik (0)": int(raw_counts.get(0.0, 0)),
+            "Tidak Sehat (1)": int(raw_counts.get(1.0, 0)),
+        }
+    )
+    total_clean = int(label_counts.sum())
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.3))
 
@@ -43,7 +51,9 @@ def plot_raw_and_label_summary(out_dir: str) -> str:
     # Subplot 2: Distribusi Label t+1
     colors_l = ["#16a34a", "#dc2626"]
     bars2 = axes[1].bar(label_counts.index, label_counts.values, color=colors_l)
-    axes[1].set_title("Distribusi Label Target Horizon t+1 (169.976 Baris)", fontweight="bold")
+    axes[1].set_title(
+        f"Distribusi Label Target Horizon t+1 ({total_clean:,} Baris)", fontweight="bold"
+    )
     axes[1].set_ylabel("Jumlah Baris Bersih")
     axes[1].set_ylim(0, label_counts.max() * 1.18)
     total = label_counts.sum()
@@ -209,7 +219,9 @@ def plot_multi_horizon(out_dir: str) -> str | None:
 
     ax.set_title("Perbandingan Akurasi 4 Model pada Multi-Horizon (Time-Based Split)", fontweight="bold")
     ax.set_ylabel("Accuracy (%)")
-    ax.set_ylim(74, 93)
+    ymin = float((df_h["accuracy"].min() * 100) - 2.0)
+    ymax = float((df_h["accuracy"].max() * 100) + 2.0)
+    ax.set_ylim(max(0.0, ymin), min(100.0, ymax))
     ax.legend()
     ax.grid(True, linestyle="--", alpha=0.5)
 

@@ -26,7 +26,10 @@ big-data-final-project/
 │   ├── raw/
 │   │   └── openaq_raw.csv                # Data mentah OpenAQ (182.546 baris format long)
 │   └── processed/
-│       ├── air_quality_clean.csv         # Data bersih hasil pivot & label t+1 (175.422 baris)
+│       ├── air_quality_clean.csv         # Data bersih hasil pivot & label t+1 (165.667 baris)
+│       ├── air_quality_base.parquet      # Basis fitur 170.128 baris (tanpa filter label) untuk multi-horizon
+│       ├── data_quality_report.csv       # Statistik gap jam, cakupan polutan, & distribusi label
+│       ├── feature_quality.csv           # Audit cakupan/varians fitur & keputusan seleksi
 │       ├── scalability_metrics.csv       # Hasil uji skala LinearSVC (25%, 50%, 100%)
 │       ├── model_comparison.csv          # Perbandingan LinearSVC vs LR vs RF vs GBT
 │       ├── horizon_metrics.csv           # Hasil uji multi-horizon (t+1, t+3, t+6, t+24 jam)
@@ -43,6 +46,7 @@ big-data-final-project/
 │   │   └── ingest_openaq.py              # Akuisisi data per jam OpenAQ API v3
 │   ├── spark/
 │   │   ├── utils.py                      # Helper SparkSession
+│   │   ├── feature_engineering.py        # Fitur temporal/lag & label t+h dengan validasi jarak jam eksak
 │   │   ├── preprocessing_eda.py          # Pivot, cleaning, fitur lag, label t+1, & Spark SQL EDA
 │   │   └── mllib_pipeline.py             # Skalabilitas, perbandingan 4 model, & multi-horizon
 │   ├── storage/
@@ -89,7 +93,7 @@ Skrip [src/ingestion/ingest_openaq.py](src/ingestion/ingest_openaq.py) menarik d
 # Uji coba cepat (5 stasiun pertama di Indonesia)
 python -u -m src.ingestion.ingest_openaq --max-locations 5
 
-# Tarik seluruh stasiun aktif di Indonesia (144 lokasi -> ~182.546 baris mentah)
+# Tarik seluruh stasiun aktif di Indonesia (144 lokasi terdaftar; 83 lokasi dengan sensor target -> ~182.546 baris mentah)
 python -u -m src.ingestion.ingest_openaq
 
 # (Opsional) Jika ingin memperluas ke negara Asia Tenggara (ID, MY, SG, TH, VN, PH):
@@ -128,24 +132,36 @@ Perintah di atas memastikan HDFS keluar dari *safe mode*, membuat direktori `/us
 
 ### Langkah 5: Jalankan PySpark Preprocessing, Labeling ($t+1$), & Spark SQL EDA
 ```powershell
+# Pastikan user Spark dapat menulis hasil ekspor ke bind mount ./data (khusus Windows/Docker Desktop)
+docker exec -u root kelompok8-spark-master chmod -R 777 /app/data/processed
+
+# Jalankan preprocessing + EDA + ekspor lokal
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/preprocessing_eda.py
 ```
 **Apa yang dilakukan tahap ini:**
 1. Membaca `openaq_raw.csv` langsung dari `hdfs://kelompok8-namenode:9000/...`.
-2. Mem-*pivot* data dari format *long* ke *wide* (`pm25`, `pm10`, `no2`, `so2`, `co`, `o3`) dan menghapus duplikat `(timestamp, location_id)`.
-3. Membuang nilai negatif (`< 0`), mempertahankan baris dengan minimal 1 polutan aktif, dan mengimputasi nilai kosong dengan **median per stasiun**.
-4. Menambahkan fitur temporal & lag (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`) serta membuat target klasifikasi biner pada horizon **$t+1$** (`0` = Baik, `1` = Tidak Sehat jika $\text{PM}_{2.5} > 35.4$ atau $\text{PM}_{10} > 50.0$ pada jam berikutnya).
-5. Menjalankan **3 query Spark SQL** (`spatial`, `temporal`, `extreme`) dan menyimpan hasilnya + `air_quality_clean.parquet` ke HDFS.
+2. Mem-*pivot* data dari format *long* ke *wide* (`pm25`, `pm10`, `no2`, `so2`, `co`, `o3`), menandai nilai yang benar-benar terukur (`*_observed`), dan menghapus duplikat `(timestamp, location_id)`.
+3. Membuang nilai negatif (`< 0`), mempertahankan baris dengan minimal 1 polutan aktif, membuang stasiun $<100$ jam, dan mengimputasi nilai kosong dengan **median per stasiun**. Label hanya dibentuk dari nilai yang **benar-benar terukur**, bukan dari hasil imputasi.
+4. Menambahkan fitur temporal & lag (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`) dengan validasi **jarak waktu eksak**. Label $t+1$ hanya diambil jika observasi berikutnya tepat 1 jam; baris yang melompati *gap* dibuang agar tidak menimbulkan *data leakage*.
+5. Menjalankan **3 query Spark SQL** (`spatial`, `temporal`, `extreme`), menulis Parquet ke HDFS, lalu otomatis mengekspor:
+   - `data/processed/air_quality_clean.csv`
+   - `data/processed/eda/eda_{spatial,temporal,extreme}.csv`
+   - `data/processed/data_quality_report.csv` (gap jam, cakupan polutan, distribusi label)
 
-**Ekspor cadangan hasil EDA ke folder lokal `data/processed/eda/`:**
+**Verifikasi hasil ekspor lokal (opsional):**
 ```powershell
-docker exec kelompok8-namenode bash -c "mkdir -p /app/data/processed/eda && hdfs dfs -get -f /user/kelompok8/air_quality/eda/spatial/*.csv /app/data/processed/eda/eda_spatial.csv && hdfs dfs -get -f /user/kelompok8/air_quality/eda/temporal/*.csv /app/data/processed/eda/eda_temporal.csv && hdfs dfs -get -f /user/kelompok8/air_quality/eda/extreme/*.csv /app/data/processed/eda/eda_extreme.csv"
+Get-Content data\processed\data_quality_report.csv
+Get-Content data\processed\eda\eda_spatial.csv -TotalCount 5
 ```
 
 ---
 
 ### Langkah 6: Jalankan Spark MLlib (`LinearSVC`, Perbandingan 4 Model, & MongoDB)
 ```powershell
+# Opsi A — satu perintah untuk seluruh eksperimen (rekomendasi)
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --save-mongo --compare --horizons 1 3 6 24
+
+# Opsi B — bertahap
 # 1. Uji Skalabilitas LinearSVC (25%, 50%, 100%) + simpan 100 sampel prediksi ke MongoDB
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --save-mongo
 
@@ -155,10 +171,18 @@ docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://
 # 3. Uji Multi-Horizon Prediksi (t+1, t+3, t+6, t+24 jam)
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --horizons 1 3 6 24 --skip-scalability
 ```
+
+**Catatan metodologi pada tahap ini:**
+- **Warm-up JVM** dijalankan otomatis sebelum pengukuran waktu (bisa dilewati dengan `--no-warmup`), sehingga anomali "25% lebih lambat dari 100%" akibat *startup* tidak lagi membingungkan.
+- **Seleksi fitur transparan**: fitur polutan hanya dipakai jika cakupan observasi minimal **10%**. Hasil audit tersimpan di `data/processed/feature_quality.csv`.
+- **Split kronologis 80:20** dilakukan sekali pada data penuh; sampel 25%/50% diambil dari train/test yang sama agar perbandingan skala adil.
+- **Multi-horizon** memakai validasi jarak jam eksak (bukan sekadar `lead` baris).
+
 Hasil otomatis tersimpan ke HDFS (`/user/kelompok8/air_quality/results/`) **dan** lokal:
 * [data/processed/scalability_metrics.csv](data/processed/scalability_metrics.csv)
 * [data/processed/model_comparison.csv](data/processed/model_comparison.csv)
 * [data/processed/horizon_metrics.csv](data/processed/horizon_metrics.csv)
+* [data/processed/feature_quality.csv](data/processed/feature_quality.csv)
 
 **Verifikasi data di MongoDB:**
 ```powershell
@@ -169,7 +193,7 @@ docker exec -it kelompok8-mongo mongosh --eval "use kelompok8_air_quality; db.pr
 
 ### Langkah 7: Generate Grafik 300 DPI & Jalankan Notebook
 ```powershell
-# Buat ulang 5 grafik PNG resolusi tinggi di reports/figures/
+# Buat ulang 6 grafik PNG resolusi tinggi di reports/figures/
 python -m src.visualization.generate_charts
 
 # Eksekusi ulang notebook ala Google Colab agar semua output & gambar ter-render
@@ -192,30 +216,40 @@ docker compose down
 
 ---
 
-## Ringkasan Hasil Eksperimen Aktual (169.976 Baris Bersih, *Time-Based Split* 80:20)
+## Ringkasan Hasil Eksperimen Aktual (165.667 Baris Bersih, *Time-Based Split* 80:20)
 
-### A. Uji Skalabilitas `LinearSVC` (7 Fitur Aktif)
+### A. Uji Skalabilitas `LinearSVC` (5 Fitur Aktif)
 | Skala | Total Baris | Train / Test | Waktu (s) | Accuracy | Precision | Recall | F1-Score |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **25%** | 42.737 | 34.155 / 8.582 | 15.615 | 0.9000 | 0.8981 | 0.9000 | 0.8981 |
-| **50%** | 85.199 | 68.096 / 17.103 | 5.934 | 0.8929 | 0.8908 | 0.8929 | 0.8908 |
-| **100%** | 169.976 | 135.908 / 34.068 | 7.357 | 0.8964 | 0.8944 | 0.8964 | 0.8946 |
+| **25%** | 41.653 | 33.282 / 8.371 | 4.829 | 0.8909 | 0.8888 | 0.8909 | 0.8892 |
+| **50%** | 83.078 | 66.391 / 16.687 | 4.115 | 0.8946 | 0.8927 | 0.8946 | 0.8929 |
+| **100%** | 165.667 | 132.473 / 33.194 | 5.202 | 0.8945 | 0.8925 | 0.8945 | 0.8928 |
 
 ### B. Perbandingan 4 Model Spark MLlib (100% Data, `t+1`)
 | Model | Waktu (s) | Accuracy | Precision | Recall | F1-Score |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`LinearSVC`** *(Utama)* | 8.760 | 0.8964 | 0.8944 | 0.8964 | 0.8946 |
-| **`LogisticRegression`** | **2.111** | 0.8984 | 0.8972 | 0.8984 | 0.8976 |
-| **`RandomForest`** | 11.603 | 0.9030 | 0.9027 | 0.9030 | 0.9028 |
-| **`GBTClassifier`** | 14.957 | **0.9049** | **0.9038** | **0.9049** | **0.9042** |
+| **`LinearSVC`** *(Utama)* | 5.097 | 0.8945 | 0.8925 | 0.8945 | 0.8928 |
+| **`LogisticRegression`** | **1.624** | 0.8964 | 0.8952 | 0.8964 | 0.8957 |
+| **`RandomForest`** | 9.296 | **0.9022** | **0.9014** | **0.9022** | **0.9017** |
+| **`GBTClassifier`** | 12.099 | 0.9005 | 0.8997 | 0.9005 | 0.9000 |
 
 ### C. Uji Multi-Horizon 4 Model (`t+1`, `t+3`, `t+6`, `t+24` Jam)
 | Horizon | `LinearSVC` (Acc / F1) | `LogisticRegression` (Acc / F1) | `RandomForest` (Acc / F1) | `GBTClassifier` (Acc / F1) |
 | :---: | :---: | :---: | :---: | :---: |
-| **$t+1$ jam** | 0.8965 / 0.8946 | 0.8985 / 0.8977 | 0.9022 / 0.9021 | **0.9046 / 0.9041** |
-| **$t+3$ jam** | 0.8177 / 0.8130 | 0.8172 / 0.8149 | 0.8433 / 0.8390 | **0.8474 / 0.8427** |
-| **$t+6$ jam** | 0.7842 / 0.7660 | 0.7789 / 0.7690 | **0.8140 / 0.8039** | 0.8063 / 0.7874 |
-| **$t+24$ jam (besok)** | 0.8208 / 0.8095 | 0.8242 / 0.8178 | **0.8259 / 0.8168** | 0.8114 / 0.7918 |
+| **$t+1$ jam** | 0.8946 / 0.8929 | 0.8966 / 0.8958 | **0.9026 / 0.9023** | 0.9020 / 0.9014 |
+| **$t+3$ jam** | 0.8134 / 0.8092 | 0.8130 / 0.8105 | **0.8409 / 0.8375** | 0.8405 / 0.8342 |
+| **$t+6$ jam** | 0.7777 / 0.7604 | 0.7739 / 0.7635 | **0.8113 / 0.8025** | 0.8077 / 0.7909 |
+| **$t+24$ jam (besok)** | 0.8208 / 0.8099 | **0.8244 / 0.8174** | 0.8212 / 0.8086 | 0.8077 / 0.7861 |
+
+Jumlah baris valid per horizon: **t+1 = 165.667**, **t+3 = 164.644**, **t+6 = 163.701**, **t+24 = 160.716**.
+
+### D. Catatan Metodologi & Keterbatasan
+* **Validasi jarak jam eksak.** `pm25_lag1` dan label $t+h$ hanya dipakai jika pasangan waktunya tepat $h$ jam. Dari 170.052 transisi jam, **98,49%** tepat 1 jam dan **1,51%** melompati *gap* sehingga dibuang dari pasangan lag/label. Tidak ada label yang sebenarnya berasal dari $t+2$ atau lebih. Rincian ada di `data/processed/data_quality_report.csv`.
+* **Cakupan polutan rendah.** Pada data OpenAQ Indonesia periode ini, PM2.5 terukur pada **100%** baris bersih, sedangkan PM10 hanya **0,41%** dan O3 **0,52%**; sisanya hasil imputasi median. PM10 dan O3 dieksklusi dari fitur model (ambang cakupan 10%); keputusan ini transparan di `data/processed/feature_quality.csv`.
+* **Akurasi tinggi perlu dibaca hati-hati.** Target $t+1$ sangat berkorelasi dengan kondisi $t$, sehingga skor sekitar 0,90 sebagian besar mencerminkan *persistence* PM2.5, bukan bukti kausalitas atau kemampuan prediksi jangka panjang.
+* **Multi-horizon memakai basis fitur penuh.** Label $t+3$, $t+6$, dan $t+24$ dihitung dari seluruh 170.128 baris bersih (`air_quality_base.parquet`), bukan dari subset yang sudah difilter label $t+1$. Untuk $t+1$, hasilnya tetap sama dengan eksperimen utama (165.667 baris); jumlah baris valid tiap horizon dicatat di `data/processed/horizon_metrics.csv`. Kolom waktu pada uji ini tidak dipakai untuk klaim skalabilitas karena model pertama tiap horizon memuat overhead *first-fit*. Angka $t+1$ berasal dari run terpisah sehingga dapat berbeda pada digit terakhir.
+* **Waktu eksekusi bukan *speedup* ideal.** Cluster hanya memakai satu worker (2 core, 2 GB), sehingga metrik waktu lebih tepat diposisikan sebagai *wall-clock* pipeline pada lingkungan terbatas, bukan uji skalabilitas *strong scaling*.
+* **Imputasi tetap keterbatasan.** Median per stasiun menjaga kelengkapan data, tetapi dapat meredam variasi ekstrem. Nilai hasil imputasi tidak dipakai untuk membentuk label.
 
 ---
 
