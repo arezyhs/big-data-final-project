@@ -199,7 +199,7 @@ Skrip [src/evaluation/evaluate_models.py](src/evaluation/evaluate_models.py) mel
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/evaluation/evaluate_models.py --horizons 1 3 6 24 --scalability-repeats 5
 
 # Alternatif tanpa HDFS: baca CSV bersih lokal dengan Spark mode lokal di dalam container
-docker compose run --rm --no-deps kelompok8-spark-master /opt/spark/bin/spark-submit --master "local[*]" /app/src/evaluation/evaluate_models.py --local --input-csv /app/data/processed/air_quality_clean.csv --horizons 1 3 6 24 --scalability-repeats 5
+docker compose run --rm --no-deps kelompok8-spark-master /opt/spark/bin/spark-submit --master "local[4]" --driver-memory 2g /app/src/evaluation/evaluate_models.py --local --input-csv /app/data/processed/air_quality_clean.csv --horizons 1 3 6 24 --scalability-repeats 5
 ```
 
 Output di `data/processed/evaluation/` (dan `/user/kelompok8/air_quality/results/evaluation/` di HDFS):

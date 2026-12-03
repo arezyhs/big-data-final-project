@@ -64,6 +64,12 @@ def load_data() -> pd.DataFrame:
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
     df["hour_wib"] = (df["hour_utc"].astype(int) + 7) % 24
     df["region"] = df["location_name"].map(assign_region)
+    # Tampilkan hanya nilai yang benar-benar terukur sensor. Nilai hasil imputasi (mis. PM10/O3
+    # pada stasiun tanpa sensornya) dikosongkan agar rata-rata & grafik tidak memakai angka isian.
+    for p in ["pm25", "pm10", "o3"]:
+        flag = f"{p}_observed"
+        if flag in df.columns:
+            df.loc[df[flag] != 1.0, p] = float("nan")
     return df
 
 
@@ -91,11 +97,21 @@ def main():
     df_view = pool if station.startswith("Semua (") else pool[pool["location_name"] == station]
     p_name, p_unit, p_thresh = {"pm25": ("PM2.5", "µg/m³", THRESHOLD_PM25), "pm10": ("PM10", "µg/m³", THRESHOLD_PM10), "o3": ("O3", "ppm", None)}[param]
 
+    n_measured = int(df_view[param].notna().sum())
+    if n_measured == 0:
+        st.warning(f"{p_name} tidak diukur oleh sensor di pilihan ini. Grafik {p_name} dikosongkan.")
+    elif n_measured < len(df_view):
+        st.caption(
+            f"{p_name} hanya terukur pada {n_measured:,} dari {len(df_view):,} jam "
+            f"({df_view.loc[df_view[param].notna(), 'location_name'].nunique()} stasiun); "
+            "jam tanpa pengukuran tidak ikut dihitung."
+        )
+
     # --- 1. Ringkasan KPI ---
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Observasi Per Jam", f"{len(df_view):,}")
-    c2.metric(f"Rata-rata {p_name}", f"{df_view[param].mean():.2f} {p_unit}")
-    c3.metric(f"Maksimum {p_name}", f"{df_view[param].max():.1f} {p_unit}")
+    c2.metric(f"Rata-rata {p_name}", f"{df_view[param].mean():.2f} {p_unit}" if n_measured else "—")
+    c3.metric(f"Maksimum {p_name}", f"{df_view[param].max():.1f} {p_unit}" if n_measured else "—")
     c4.metric("Jam Tidak Sehat", f"{df_view['is_unhealthy_t'].mean() * 100:.1f}%")
 
     # --- 2. Perbandingan Wilayah & Tren Stasiun ---

@@ -1,8 +1,10 @@
 """Evaluasi lanjutan model Spark MLlib: baseline, confusion matrix, AUC, feature importance,
 dan uji skalabilitas berulang.
 
-Melengkapi src/spark/mllib_pipeline.py tanpa mengubahnya. Split data, pemilihan fitur,
-dan hyperparameter model sama persis dengan pipeline utama agar angka bisa dibandingkan.
+Melengkapi src/spark/mllib_pipeline.py tanpa mengubahnya. Split waktu, pemilihan fitur
+(get_feature_quality), pipeline & hyperparameter (build_pipeline), warm-up, uji skala
+(run_experiment), dan label horizon eksak (add_horizon_label) dipakai langsung dari
+pipeline utama agar angka bisa dibandingkan.
 
 Contoh pemakaian (di cluster Docker Kelompok 8):
     docker exec kelompok8-spark-master /opt/spark/bin/spark-submit \
@@ -26,24 +28,29 @@ import os
 import time
 
 import pandas as pd
-from pyspark.ml import Pipeline
-from pyspark.ml.classification import (
-    GBTClassifier,
-    LinearSVC,
-    LogisticRegression,
-    RandomForestClassifier,
-)
 from pyspark.ml.evaluation import BinaryClassificationEvaluator
-from pyspark.ml.feature import StandardScaler, VectorAssembler
 from pyspark.ml.functions import vector_to_array
-from pyspark.sql import Window
 from pyspark.sql import functions as F
 
-from src.config import HDFS_CLEAN_PARQUET, HDFS_RESULTS_DIR, LOCAL_PROCESSED_DIR
-from src.spark.mllib_pipeline import get_active_feature_cols, run_experiment, time_based_split
+from src.config import (
+    HDFS_BASE_PARQUET,
+    HDFS_CLEAN_PARQUET,
+    HDFS_RESULTS_DIR,
+    LOCAL_BASE_PARQUET,
+    LOCAL_PROCESSED_DIR,
+)
+from src.spark.feature_engineering import add_horizon_label
+from src.spark.mllib_pipeline import (
+    build_pipeline,
+    get_feature_quality,
+    run_experiment,
+    time_based_split,
+    warm_up,
+)
 from src.spark.utils import create_spark_session
 
 EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
+MODEL_NAMES = ["LinearSVC", "LogisticRegression", "RandomForest", "GBTClassifier"]
 
 
 def parse_args():
@@ -51,6 +58,7 @@ def parse_args():
     parser.add_argument("--local", action="store_true", help="Jalankan Spark lokal & simpan hasil hanya ke folder lokal.")
     parser.add_argument("--input", default=None, help="Override path Parquet bersih.")
     parser.add_argument("--input-csv", default=None, help="Baca CSV bersih (mis. data/processed/air_quality_clean.csv).")
+    parser.add_argument("--base-input", default=None, help="Override path Parquet basis fitur (multi-horizon).")
     parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Horizon prediksi (jam), default: 1.")
     parser.add_argument("--skip-models", action="store_true", help="Lewati evaluasi model & baseline.")
     parser.add_argument("--scalability-repeats", type=int, default=0, help="Jumlah ulangan uji skala (0 = lewati).")
@@ -58,21 +66,13 @@ def parse_args():
     return parser.parse_args()
 
 
-def build_classifiers():
-    """Hyperparameter identik dengan run_model_comparison() di mllib_pipeline.py."""
-    return [
-        ("LinearSVC", LinearSVC(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1)),
-        ("LogisticRegression", LogisticRegression(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.01)),
-        ("RandomForest", RandomForestClassifier(featuresCol="scaled_features", labelCol="label", numTrees=50, maxDepth=8, seed=42)),
-        ("GBTClassifier", GBTClassifier(featuresCol="scaled_features", labelCol="label", maxIter=30, maxDepth=5, seed=42)),
-    ]
-
-
 def metrics_from_confusion(tn: int, fp: int, fn: int, tp: int) -> dict:
     """Hitung metrik dari confusion matrix. Kelas positif = 1 (Tidak Sehat).
 
     Metrik 'weighted' dihitung sama seperti MulticlassClassificationEvaluator Spark
     (rata-rata per kelas dibobot jumlah sampel), sehingga cocok dengan angka pipeline utama.
+    Catatan: weighted recall selalu sama dengan accuracy secara matematis, karena itu
+    yang dilaporkan di sini adalah recall per kelas.
     """
     n = tn + fp + fn + tp
 
@@ -86,7 +86,6 @@ def metrics_from_confusion(tn: int, fp: int, fn: int, tp: int) -> dict:
     return {
         "accuracy": safe(tp + tn, n),
         "precision_weighted": w0 * p0 + w1 * p1,
-        "recall_weighted": w0 * r0 + w1 * r1,
         "f1_weighted": w0 * f1_0 + w1 * f1_1,
         "f1_macro": (f1_0 + f1_1) / 2,
         "precision_tidak_sehat": p1,
@@ -111,13 +110,14 @@ def evaluate(preds, score_col: str) -> dict:
     return row
 
 
-def make_horizon_df(df_clean, h: int):
-    """t+1 memakai kolom 'label' bawaan (sama dengan model_comparison.csv);
-    horizon lain digeser dengan lead() per stasiun seperti run_multi_horizon()."""
+def make_horizon_df(df_clean, df_base, h: int):
+    """t+1 memakai dataset bersih (sama dengan model_comparison.csv); horizon lain dibentuk
+    dari basis fitur dengan label eksak t+h, persis seperti run_multi_horizon()."""
     if h == 1:
         return df_clean
-    w = Window.partitionBy("location_id").orderBy("timestamp")
-    return df_clean.withColumn("label", F.lead("is_unhealthy_t", h).over(w)).filter(F.col("label").isNotNull())
+    return add_horizon_label(df_base, hours=h).filter(
+        F.col("label").isNotNull() & F.col("pm25_lag1").isNotNull()
+    )
 
 
 def extract_importance(name: str, model, feature_cols: list[str]) -> list[dict]:
@@ -136,18 +136,20 @@ def extract_importance(name: str, model, feature_cols: list[str]) -> list[dict]:
     ]
 
 
-def run_model_evaluation(df_clean, feature_cols: list[str], horizons: list[int]):
-    assembler = VectorAssembler(inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip")
-    scaler = StandardScaler(inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True)
-
+def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: list[int]):
     rows, importance_rows = [], []
     for h in sorted(horizons):
-        df_h = make_horizon_df(df_clean, h).cache()
+        df_h = make_horizon_df(df_clean, df_base, h).cache()
         train_df, test_df = time_based_split(df_h, train_ratio=0.8)
         train_df, test_df = train_df.cache(), test_df.cache()
         n_train, n_test = train_df.count(), test_df.count()
-        test_pos_rate = test_df.agg(F.avg("label")).first()[0]
-        common = {"horizon_hours": h, "train_rows": n_train, "test_rows": n_test, "test_rasio_tidak_sehat": test_pos_rate}
+        common = {
+            "horizon_hours": h,
+            "train_rows": n_train,
+            "test_rows": n_test,
+            "train_rasio_tidak_sehat": train_df.agg(F.avg("label")).first()[0],
+            "test_rasio_tidak_sehat": test_df.agg(F.avg("label")).first()[0],
+        }
 
         # Baseline 1 — Persistence: status jam depan = status jam sekarang (tanpa ML).
         persist = test_df.withColumn("prediction", F.col("is_unhealthy_t").cast("double"))
@@ -155,15 +157,15 @@ def run_model_evaluation(df_clean, feature_cols: list[str], horizons: list[int])
                      **evaluate(persist, "prediction")})
 
         # Baseline 2 — Mayoritas: selalu tebak kelas terbanyak di data latih.
-        majority = float(round(train_df.agg(F.avg("label")).first()[0]))
+        majority = float(round(common["train_rasio_tidak_sehat"]))
         major = test_df.withColumn("prediction", F.lit(majority))
         rows.append({**common, "method": "Baseline: Kelas Mayoritas", "jenis": "baseline", "execution_time_s": 0.0,
                      **evaluate(major, "prediction")})
 
-        for name, clf in build_classifiers():
+        for name in MODEL_NAMES:
             print(f"--- Evaluasi t+{h} jam | {name} ---")
             start = time.perf_counter()
-            model = Pipeline(stages=[assembler, scaler, clf]).fit(train_df)
+            model = build_pipeline(name, feature_cols).fit(train_df)
             preds = model.transform(test_df).cache()
             preds.count()
             elapsed = round(time.perf_counter() - start, 3)
@@ -190,21 +192,22 @@ def run_model_evaluation(df_clean, feature_cols: list[str], horizons: list[int])
 
 
 def run_repeated_scalability(df_clean, feature_cols: list[str], fractions: list[float], repeats: int):
-    """Ulangi uji skala LinearSVC agar waktu eksekusi bisa dilaporkan sebagai rata-rata ± std.
-
-    Satu run pemanasan (warm-up) dibuang dulu: run pertama di JVM menanggung biaya kompilasi
-    JIT & inisialisasi Spark, yang membuat waktu skala 25% terlihat lebih lama dari 100%.
-    """
-    print("--- Warm-up run (tidak dicatat) ---")
-    run_experiment(df_clean, feature_cols, min(fractions))[1].unpersist()
+    """Ulangi uji skala LinearSVC (run_experiment dari pipeline utama) agar waktu eksekusi
+    bisa dilaporkan sebagai rata-rata ± std. Warm-up JVM dijalankan sekali di awal."""
+    warm_up(df_clean, feature_cols)
+    train_full, test_full = time_based_split(df_clean, train_ratio=0.8)
+    train_full, test_full = train_full.cache(), test_full.cache()
 
     runs = []
     for rep in range(1, repeats + 1):
         for frac in sorted(fractions):
-            res, preds = run_experiment(df_clean, feature_cols, frac)
+            res, preds = run_experiment(train_full, test_full, feature_cols, frac)
             preds.unpersist()
             runs.append({"run": rep, **res})
             print(runs[-1])
+    train_full.unpersist()
+    test_full.unpersist()
+
     df_runs = pd.DataFrame(runs)
     summary = (
         df_runs.groupby("scale_pct")
@@ -244,17 +247,31 @@ def load_clean(spark, args):
     return spark.read.parquet(path)
 
 
+def load_base(spark, args, df_clean):
+    """Basis fitur untuk multi-horizon; fallback ke dataset bersih seperti mllib_pipeline.py."""
+    path = args.base_input or (LOCAL_BASE_PARQUET if args.local else HDFS_BASE_PARQUET)
+    try:
+        df = spark.read.parquet(path)
+        print(f"Basis fitur multi-horizon: {path}")
+        return df
+    except Exception:
+        print(f"PERINGATAN: basis fitur {path} tidak ditemukan; multi-horizon memakai dataset bersih.")
+        return df_clean
+
+
 def main():
     args = parse_args()
     spark = create_spark_session("Kelompok8-AirQuality-Evaluation", local_mode=args.local)
     to_hdfs = not args.local and not args.input_csv
     try:
         df_clean = load_clean(spark, args).cache()
-        feature_cols = get_active_feature_cols(df_clean)
+        feature_cols, _ = get_feature_quality(df_clean)
         print(f"Baris: {df_clean.count()} | Fitur aktif ({len(feature_cols)}): {feature_cols}")
 
         if not args.skip_models:
-            detailed, importance = run_model_evaluation(df_clean, feature_cols, args.horizons)
+            needs_base = any(h > 1 for h in args.horizons)
+            df_base = load_base(spark, args, df_clean).cache() if needs_base else df_clean
+            detailed, importance = run_model_evaluation(df_clean, df_base, feature_cols, args.horizons)
             save(spark, detailed, "evaluation_detailed", to_hdfs)
             save(spark, importance, "feature_importance", to_hdfs)
             cols = ["horizon_hours", "method", "accuracy", "f1_weighted", "recall_tidak_sehat", "roc_auc",
