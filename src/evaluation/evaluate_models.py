@@ -116,7 +116,9 @@ def make_horizon_df(df_clean, df_base, h: int):
     if h == 1:
         return df_clean
     return add_horizon_label(df_base, hours=h).filter(
-        F.col("label").isNotNull() & F.col("pm25_lag1").isNotNull()
+        F.col("label").isNotNull()
+        & F.col("pm25_lag1").isNotNull()
+        & F.col("is_unhealthy_t").isNotNull()
     )
 
 
