@@ -336,7 +336,11 @@ def run_multi_horizon(df_base, feature_cols: list[str], horizons: list[int]) -> 
     for h in sorted(horizons):
         df_h = (
             add_horizon_label(df_base, hours=h)
-            .filter(F.col("label").isNotNull() & F.col("pm25_lag1").isNotNull())
+            .filter(
+                F.col("label").isNotNull()
+                & F.col("pm25_lag1").isNotNull()
+                & F.col("is_unhealthy_t").isNotNull()
+            )
             .cache()
         )
         row_count = df_h.count()

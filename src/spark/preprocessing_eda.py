@@ -292,7 +292,9 @@ def main():
         # uji multi-horizon agar t+3/t+6/t+24 tidak bias oleh filter label t+1.
         df_base = add_base_features(df_clean).cache()
         df_labeled = df_base.filter(
-            F.col("pm25_lag1").isNotNull() & F.col("label").isNotNull()
+            F.col("pm25_lag1").isNotNull()
+            & F.col("label").isNotNull()
+            & F.col("is_unhealthy_t").isNotNull()
         ).cache()
 
         total_clean = df_labeled.count()

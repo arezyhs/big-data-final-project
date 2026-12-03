@@ -15,6 +15,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from src.config import LOCAL_PROCESSED_DIR, THRESHOLD_PM10, THRESHOLD_PM25
+from src.regions import assign_region, local_hour
 
 st.set_page_config(page_title="Kualitas Udara Indonesia | Kelompok 8", layout="wide")
 
@@ -28,19 +29,6 @@ FEATURE_IMP_CSV = os.path.join(EVAL_DIR, "feature_importance.csv")
 SCAL_SUMMARY_CSV = os.path.join(EVAL_DIR, "scalability_summary.csv")
 
 TEAL, BLUE, RED, AMBER = "#14b8a6", "#38bdf8", "#ef4444", "#f59e0b"
-
-
-def assign_region(name: str) -> str:
-    n = str(name).lower()
-    if any(k in n for k in ["palembang", "usu"]):
-        return "Sumatera"
-    if any(k in n for k in ["jakarta", "depok", "bogor", "marunda", "griya tugu", "qoryah", "satyabhakti", "casablanca"]):
-        return "Jabodetabek"
-    if any(k in n for k in ["yogyakarta", "wedomartani"]):
-        return "DIY & Jateng"
-    if any(k in n for k in ["bali", "ubud", "tabanan", "canggu", "denpasar", "uluwatu", "kerobokan", "pererenan", "seseh", "bingin", "beraban", "cemagi", "kedungu", "pejeng", "kuwum", "suluban", "umalas", "bumbak", "sibang", "nyanyi", "nyambu", "gangga", "buduk", "drupadi", "pejaten", "balangan", "kaba kaba", "tibubeneng", "abasan", "bindu", "kulat", "pigstone", "namaskar", "padang2", "madas", "pantai", "subak", "uma lambing", "kerambitan", "petemon", "umah gudang", "cactus", "shiva", "fuego", "malaikat", "bekisar", "patung bayi", "cafe laut", "tepi sungai", "community park", "kdg village", "melali", "souphoria", "zest"]):
-        return "Bali"
-    return "Lainnya"
 
 
 def style_fig(fig: go.Figure, title: str, height: int = 340) -> go.Figure:
@@ -62,8 +50,9 @@ def style_fig(fig: go.Figure, title: str, height: int = 340) -> go.Figure:
 def load_data() -> pd.DataFrame:
     df = pd.read_csv(CLEAN_CSV)
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
-    df["hour_wib"] = (df["hour_utc"].astype(int) + 7) % 24
     df["region"] = df["location_name"].map(assign_region)
+    # Jam lokal per stasiun: Bali memakai WITA (UTC+8), region lain WIB (UTC+7).
+    df["hour_local"] = local_hour(df["hour_utc"].astype(int), df["region"])
     # Tampilkan hanya nilai yang benar-benar terukur sensor. Nilai hasil imputasi (mis. PM10/O3
     # pada stasiun tanpa sensornya) dikosongkan agar rata-rata & grafik tidak memakai angka isian.
     for p in ["pm25", "pm10", "o3"]:
@@ -134,11 +123,11 @@ def main():
         st.plotly_chart(style_fig(fig_ts, f"Tren {p_name} — {station}"), use_container_width=True)
 
     # Pola jam harian
-    diurnal = df_view.groupby("hour_wib", as_index=False)[param].mean()
-    fig_d = go.Figure(go.Scatter(x=diurnal["hour_wib"], y=diurnal[param], mode="lines+markers", line=dict(color=TEAL, width=2.2)))
-    fig_d.update_xaxes(dtick=2, title_text="Jam (WIB)")
+    diurnal = df_view.groupby("hour_local", as_index=False)[param].mean()
+    fig_d = go.Figure(go.Scatter(x=diurnal["hour_local"], y=diurnal[param], mode="lines+markers", line=dict(color=TEAL, width=2.2)))
+    fig_d.update_xaxes(dtick=2, title_text="Jam lokal (WIB / WITA untuk Bali)")
     fig_d.update_yaxes(title_text=f"Rata-rata {p_name} ({p_unit})")
-    st.plotly_chart(style_fig(fig_d, f"Pola Polusi Harian per Jam (WIB) — {station}", height=280), use_container_width=True)
+    st.plotly_chart(style_fig(fig_d, f"Pola Polusi Harian per Jam Lokal — {station}", height=280), use_container_width=True)
 
     # --- 3. Hasil Model Spark MLlib ---
     st.subheader("2. Evaluasi Prediksi Kualitas Udara (Spark MLlib)")

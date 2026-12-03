@@ -148,8 +148,12 @@ def iter_quarter_ranges(date_from: str, date_to: str) -> list[tuple[str, str]]:
 
 def fetch_sensor_hours(
     session: requests.Session, sensor_id: int, date_from: str, date_to: str
-) -> list[dict]:
-    """Ambil seluruh data rata-rata per jam untuk satu sensor secara bertahap per kuartal."""
+) -> tuple[list[dict], bool]:
+    """Ambil seluruh data rata-rata per jam untuk satu sensor secara bertahap per kuartal.
+
+    Mengembalikan ``(rows, complete)``. ``complete`` bernilai False jika ada request yang
+    gagal permanen (safe_get mengembalikan None), sehingga data sensor ini tidak utuh.
+    """
     rows = []
     for chunk_from, chunk_to in iter_quarter_ranges(date_from, date_to):
         page = 1
@@ -164,8 +168,8 @@ def fetch_sensor_hours(
                     "page": page,
                 },
             )
-            if not data:
-                break
+            if data is None:
+                return rows, False
             results = data.get("results", [])
             if not results:
                 break
@@ -173,7 +177,7 @@ def fetch_sensor_hours(
             if len(results) < 1000:
                 break
             page += 1
-    return rows
+    return rows, True
 
 
 def load_done_sensors(checkpoint_path: str) -> set[int]:
@@ -211,6 +215,7 @@ def main():
     first_write = not os.path.exists(output_path)
     target_set = set(TARGET_PARAMETERS)
     total_rows = 0
+    failed_sensors: list[int] = []
 
     session = requests.Session()
     session.headers.update({"X-API-Key": OPENAQ_API_KEY})
@@ -239,7 +244,14 @@ def main():
                     unit = param_info.get("units") or ""
                     print(f"  -> Sensor {sensor_id} ({param_name}) @ {loc_name}")
 
-                    hours = fetch_sensor_hours(session, sensor_id, args.date_from, args.date_to)
+                    hours, complete = fetch_sensor_hours(session, sensor_id, args.date_from, args.date_to)
+                    if not complete:
+                        # Jangan tulis data parsial & jangan tandai selesai: saat resume, sensor ini
+                        # diambil ulang dari awal (menulis data parsial akan menimbulkan duplikat).
+                        failed_sensors.append(sensor_id)
+                        print(f"     [GAGAL] Sensor {sensor_id} tidak lengkap, akan diulang saat resume.")
+                        continue
+
                     records = []
                     for item in hours:
                         period = item.get("period") or {}
@@ -274,6 +286,13 @@ def main():
         session.close()
 
     print(f"\nSelesai. Total baris baru tersimpan: {total_rows} -> {output_path}")
+    if failed_sensors:
+        print(
+            f"PERINGATAN: {len(failed_sensors)} sensor gagal diambil lengkap {failed_sensors}. "
+            "Jalankan ulang perintah yang sama (tanpa --no-resume) untuk mencobanya lagi.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
 
 
 if __name__ == "__main__":

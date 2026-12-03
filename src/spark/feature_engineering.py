@@ -32,6 +32,13 @@ def add_time_features(df: DataFrame) -> DataFrame:
     Status ``is_unhealthy_t`` hanya memakai nilai polutan yang benar-benar
     terukur (flag ``*_observed``). Nilai hasil imputasi tidak boleh menentukan
     label karena dapat menimbulkan bias ke arah kelas "Baik".
+
+    - 1.0 (Tidak Sehat): PM2.5 atau PM10 terukur dan melewati ambang batas.
+    - 0.0 (Baik): PM2.5 terukur dan di bawah ambang (PM10 tidak melewati ambang
+      atau tidak terukur, karena PM10 hanya tersedia di sebagian kecil stasiun).
+    - null: PM2.5 tidak terukur dan tidak ada polutan terukur yang melewati
+      ambang, sehingga status jam tersebut tidak diketahui. Baris dengan label
+      null dibuang oleh ``add_t_plus_1_label`` / ``run_multi_horizon``.
     """
     df = df.withColumn("hour_utc", F.hour("timestamp").cast("double"))
     df = df.withColumn("month_utc", F.month("timestamp").cast("double"))
@@ -48,7 +55,8 @@ def add_time_features(df: DataFrame) -> DataFrame:
             (pm10_observed == 1.0) & (F.col("pm10") > THRESHOLD_PM10),
             1.0,
         )
-        .otherwise(0.0)
+        .when(pm25_observed == 1.0, 0.0)
+        .otherwise(F.lit(None).cast("double"))
     )
     return df.withColumn("is_unhealthy_t", is_unhealthy)
 
@@ -105,7 +113,13 @@ def add_base_features(df: DataFrame) -> DataFrame:
 
 
 def add_t_plus_1_label(df: DataFrame) -> DataFrame:
-    """Pipeline lengkap: fitur basis lalu filter label t+1 & lag t-1 eksak."""
+    """Pipeline lengkap: fitur basis lalu filter label t+1 & lag t-1 eksak.
+
+    Status jam t (``is_unhealthy_t``) juga wajib diketahui, karena dipakai untuk
+    EDA kejadian ekstrem dan sebagai baseline persistence pada evaluasi.
+    """
     return add_base_features(df).filter(
-        F.col("pm25_lag1").isNotNull() & F.col("label").isNotNull()
+        F.col("pm25_lag1").isNotNull()
+        & F.col("label").isNotNull()
+        & F.col("is_unhealthy_t").isNotNull()
     )

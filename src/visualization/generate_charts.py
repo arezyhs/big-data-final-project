@@ -8,6 +8,7 @@ import pandas as pd
 import seaborn as sns
 
 from src.config import LOCAL_CLEAN_CSV, LOCAL_PROCESSED_DIR, LOCAL_RAW_CSV, PROJECT_ROOT
+from src.regions import assign_region, local_hour
 
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "reports", "figures")
 EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
@@ -100,17 +101,25 @@ def plot_eda_spatial(out_dir: str) -> str:
 
 
 def plot_eda_diurnal(out_dir: str) -> str:
-    """Gambar 3: Pola Diurnal Rata-rata PM2.5 per Jam UTC & WIB (Spark SQL EDA 2)."""
-    df_tmp = pd.read_csv(os.path.join(EDA_DIR, "eda_temporal.csv"))
-    hourly = df_tmp.groupby("hour_utc", as_index=False)["avg_pm25"].mean()
-    hourly["hour_wib"] = (hourly["hour_utc"] + 7) % 24
-    hourly = hourly.sort_values("hour_wib")
+    """Gambar 3: Pola Diurnal Rata-rata PM2.5 per Jam Lokal.
+
+    Dihitung dari dataset bersih hasil Spark (bukan eda_temporal.csv) karena jam lokal
+    berbeda per stasiun: stasiun Bali memakai WITA (UTC+8), lainnya WIB (UTC+7).
+    eda_temporal.csv sudah teragregasi per jam UTC lintas stasiun sehingga tidak bisa
+    dikonversi ke jam lokal. Hanya nilai PM2.5 yang benar-benar terukur yang dihitung.
+    """
+    cols = ["location_name", "hour_utc", "pm25", "pm25_observed"]
+    df = pd.read_csv(LOCAL_CLEAN_CSV, usecols=cols)
+    df = df[df["pm25_observed"] == 1.0]
+    df["hour_local"] = local_hour(df["hour_utc"].astype(int), df["location_name"].map(assign_region))
+    hourly = df.groupby("hour_local", as_index=False)["pm25"].mean().rename(columns={"pm25": "avg_pm25"})
+    hourly = hourly.sort_values("hour_local")
 
     fig, ax = plt.subplots(figsize=(9.5, 4.3))
-    ax.plot(hourly["hour_wib"], hourly["avg_pm25"], marker="o", linewidth=2.2, color="#2563eb")
-    ax.fill_between(hourly["hour_wib"], hourly["avg_pm25"], alpha=0.12, color="#2563eb")
-    ax.set_title("Pola Diurnal Rata-Rata Konsentrasi PM2.5 Berdasarkan Jam (WIB)", fontweight="bold")
-    ax.set_xlabel("Jam (WIB / UTC+7)")
+    ax.plot(hourly["hour_local"], hourly["avg_pm25"], marker="o", linewidth=2.2, color="#2563eb")
+    ax.fill_between(hourly["hour_local"], hourly["avg_pm25"], alpha=0.12, color="#2563eb")
+    ax.set_title("Pola Diurnal Rata-Rata Konsentrasi PM2.5 Berdasarkan Jam Lokal", fontweight="bold")
+    ax.set_xlabel("Jam lokal (WIB; WITA untuk stasiun Bali)")
     ax.set_ylabel("Rata-Rata PM2.5 (µg/m³)")
     ax.set_xticks(range(0, 24))
     ax.grid(True, linestyle="--", alpha=0.5)
