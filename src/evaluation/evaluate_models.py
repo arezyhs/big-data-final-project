@@ -1,0 +1,276 @@
+"""Evaluasi lanjutan model Spark MLlib: baseline, confusion matrix, AUC, feature importance,
+dan uji skalabilitas berulang.
+
+Melengkapi src/spark/mllib_pipeline.py tanpa mengubahnya. Split data, pemilihan fitur,
+dan hyperparameter model sama persis dengan pipeline utama agar angka bisa dibandingkan.
+
+Contoh pemakaian (di cluster Docker Kelompok 8):
+    docker exec kelompok8-spark-master /opt/spark/bin/spark-submit \
+        --master spark://kelompok8-spark-master:7077 \
+        /app/src/evaluation/evaluate_models.py --horizons 1 3 6 24 --scalability-repeats 5
+
+Tanpa HDFS (membaca CSV bersih lokal):
+    spark-submit src/evaluation/evaluate_models.py --local --input-csv data/processed/air_quality_clean.csv
+
+Output (data/processed/evaluation/):
+    evaluation_detailed.csv   metrik lengkap per horizon & metode (termasuk 2 baseline)
+    feature_importance.csv    kontribusi fitur per model (horizon t+1)
+    scalability_runs.csv      setiap ulangan uji skala LinearSVC
+    scalability_summary.csv   rata-rata & standar deviasi per skala
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import time
+
+import pandas as pd
+from pyspark.ml import Pipeline
+from pyspark.ml.classification import (
+    GBTClassifier,
+    LinearSVC,
+    LogisticRegression,
+    RandomForestClassifier,
+)
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+from pyspark.ml.feature import StandardScaler, VectorAssembler
+from pyspark.ml.functions import vector_to_array
+from pyspark.sql import Window
+from pyspark.sql import functions as F
+
+from src.config import HDFS_CLEAN_PARQUET, HDFS_RESULTS_DIR, LOCAL_PROCESSED_DIR
+from src.spark.mllib_pipeline import get_active_feature_cols, run_experiment, time_based_split
+from src.spark.utils import create_spark_session
+
+EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Evaluasi lanjutan model Spark MLlib (Kelompok 8).")
+    parser.add_argument("--local", action="store_true", help="Jalankan Spark lokal & simpan hasil hanya ke folder lokal.")
+    parser.add_argument("--input", default=None, help="Override path Parquet bersih.")
+    parser.add_argument("--input-csv", default=None, help="Baca CSV bersih (mis. data/processed/air_quality_clean.csv).")
+    parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Horizon prediksi (jam), default: 1.")
+    parser.add_argument("--skip-models", action="store_true", help="Lewati evaluasi model & baseline.")
+    parser.add_argument("--scalability-repeats", type=int, default=0, help="Jumlah ulangan uji skala (0 = lewati).")
+    parser.add_argument("--fractions", nargs="+", type=float, default=[0.25, 0.50, 1.00])
+    return parser.parse_args()
+
+
+def build_classifiers():
+    """Hyperparameter identik dengan run_model_comparison() di mllib_pipeline.py."""
+    return [
+        ("LinearSVC", LinearSVC(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1)),
+        ("LogisticRegression", LogisticRegression(featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.01)),
+        ("RandomForest", RandomForestClassifier(featuresCol="scaled_features", labelCol="label", numTrees=50, maxDepth=8, seed=42)),
+        ("GBTClassifier", GBTClassifier(featuresCol="scaled_features", labelCol="label", maxIter=30, maxDepth=5, seed=42)),
+    ]
+
+
+def metrics_from_confusion(tn: int, fp: int, fn: int, tp: int) -> dict:
+    """Hitung metrik dari confusion matrix. Kelas positif = 1 (Tidak Sehat).
+
+    Metrik 'weighted' dihitung sama seperti MulticlassClassificationEvaluator Spark
+    (rata-rata per kelas dibobot jumlah sampel), sehingga cocok dengan angka pipeline utama.
+    """
+    n = tn + fp + fn + tp
+
+    def safe(a, b):
+        return a / b if b else 0.0
+
+    p1, r1 = safe(tp, tp + fp), safe(tp, tp + fn)
+    p0, r0 = safe(tn, tn + fn), safe(tn, tn + fp)
+    f1_1, f1_0 = safe(2 * p1 * r1, p1 + r1), safe(2 * p0 * r0, p0 + r0)
+    w1, w0 = safe(tp + fn, n), safe(tn + fp, n)
+    return {
+        "accuracy": safe(tp + tn, n),
+        "precision_weighted": w0 * p0 + w1 * p1,
+        "recall_weighted": w0 * r0 + w1 * r1,
+        "f1_weighted": w0 * f1_0 + w1 * f1_1,
+        "f1_macro": (f1_0 + f1_1) / 2,
+        "precision_tidak_sehat": p1,
+        "recall_tidak_sehat": r1,
+        "f1_tidak_sehat": f1_1,
+        "specificity_baik": r0,
+    }
+
+
+def evaluate(preds, score_col: str) -> dict:
+    """Confusion matrix + metrik turunan + ROC-AUC & PR-AUC."""
+    counts = {
+        (int(r["label"]), int(r["prediction"])): r["count"]
+        for r in preds.groupBy("label", "prediction").count().collect()
+    }
+    tn, fp = counts.get((0, 0), 0), counts.get((0, 1), 0)
+    fn, tp = counts.get((1, 0), 0), counts.get((1, 1), 0)
+    row = {"tn": tn, "fp": fp, "fn": fn, "tp": tp, **metrics_from_confusion(tn, fp, fn, tp)}
+    for metric, key in [("areaUnderROC", "roc_auc"), ("areaUnderPR", "pr_auc")]:
+        ev = BinaryClassificationEvaluator(labelCol="label", rawPredictionCol=score_col, metricName=metric)
+        row[key] = float(ev.evaluate(preds))
+    return row
+
+
+def make_horizon_df(df_clean, h: int):
+    """t+1 memakai kolom 'label' bawaan (sama dengan model_comparison.csv);
+    horizon lain digeser dengan lead() per stasiun seperti run_multi_horizon()."""
+    if h == 1:
+        return df_clean
+    w = Window.partitionBy("location_id").orderBy("timestamp")
+    return df_clean.withColumn("label", F.lead("is_unhealthy_t", h).over(w)).filter(F.col("label").isNotNull())
+
+
+def extract_importance(name: str, model, feature_cols: list[str]) -> list[dict]:
+    """Feature importance (pohon) atau koefisien (model linear, fitur sudah distandardisasi)."""
+    clf = model.stages[-1]
+    if hasattr(clf, "featureImportances"):
+        values = clf.featureImportances.toArray().tolist()
+        kind = "feature_importance"
+    else:
+        values = clf.coefficients.toArray().tolist()
+        kind = "koefisien_terstandar"
+    total = sum(abs(v) for v in values) or 1.0
+    return [
+        {"model": name, "jenis": kind, "feature": f, "nilai": v, "kontribusi_relatif": abs(v) / total}
+        for f, v in zip(feature_cols, values)
+    ]
+
+
+def run_model_evaluation(df_clean, feature_cols: list[str], horizons: list[int]):
+    assembler = VectorAssembler(inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip")
+    scaler = StandardScaler(inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True)
+
+    rows, importance_rows = [], []
+    for h in sorted(horizons):
+        df_h = make_horizon_df(df_clean, h).cache()
+        train_df, test_df = time_based_split(df_h, train_ratio=0.8)
+        train_df, test_df = train_df.cache(), test_df.cache()
+        n_train, n_test = train_df.count(), test_df.count()
+        test_pos_rate = test_df.agg(F.avg("label")).first()[0]
+        common = {"horizon_hours": h, "train_rows": n_train, "test_rows": n_test, "test_rasio_tidak_sehat": test_pos_rate}
+
+        # Baseline 1 — Persistence: status jam depan = status jam sekarang (tanpa ML).
+        persist = test_df.withColumn("prediction", F.col("is_unhealthy_t").cast("double"))
+        rows.append({**common, "method": "Baseline: Persistence", "jenis": "baseline", "execution_time_s": 0.0,
+                     **evaluate(persist, "prediction")})
+
+        # Baseline 2 — Mayoritas: selalu tebak kelas terbanyak di data latih.
+        majority = float(round(train_df.agg(F.avg("label")).first()[0]))
+        major = test_df.withColumn("prediction", F.lit(majority))
+        rows.append({**common, "method": "Baseline: Kelas Mayoritas", "jenis": "baseline", "execution_time_s": 0.0,
+                     **evaluate(major, "prediction")})
+
+        for name, clf in build_classifiers():
+            print(f"--- Evaluasi t+{h} jam | {name} ---")
+            start = time.perf_counter()
+            model = Pipeline(stages=[assembler, scaler, clf]).fit(train_df)
+            preds = model.transform(test_df).cache()
+            preds.count()
+            elapsed = round(time.perf_counter() - start, 3)
+            # Skor kontinu untuk AUC: probabilitas kelas 1 jika ada, selain itu margin rawPrediction.
+            score_src = "probability" if "probability" in preds.columns else "rawPrediction"
+            preds = preds.withColumn("score", vector_to_array(score_src)[1])
+            row = {**common, "method": name, "jenis": "model", "execution_time_s": elapsed, **evaluate(preds, "score")}
+            rows.append(row)
+            print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()})
+            if h == 1:
+                importance_rows += extract_importance(name, model, feature_cols)
+            preds.unpersist()
+
+        train_df.unpersist()
+        test_df.unpersist()
+        df_h.unpersist()
+
+    df_rows = pd.DataFrame(rows)
+    # Selisih terhadap baseline persistence pada horizon yang sama: inti pertanyaan "apakah ML membantu?"
+    base = df_rows[df_rows["method"] == "Baseline: Persistence"].set_index("horizon_hours")
+    for col in ["accuracy", "f1_weighted", "recall_tidak_sehat"]:
+        df_rows[f"delta_{col}_vs_persistence"] = df_rows[col] - df_rows["horizon_hours"].map(base[col])
+    return df_rows, pd.DataFrame(importance_rows)
+
+
+def run_repeated_scalability(df_clean, feature_cols: list[str], fractions: list[float], repeats: int):
+    """Ulangi uji skala LinearSVC agar waktu eksekusi bisa dilaporkan sebagai rata-rata ± std.
+
+    Satu run pemanasan (warm-up) dibuang dulu: run pertama di JVM menanggung biaya kompilasi
+    JIT & inisialisasi Spark, yang membuat waktu skala 25% terlihat lebih lama dari 100%.
+    """
+    print("--- Warm-up run (tidak dicatat) ---")
+    run_experiment(df_clean, feature_cols, min(fractions))[1].unpersist()
+
+    runs = []
+    for rep in range(1, repeats + 1):
+        for frac in sorted(fractions):
+            res, preds = run_experiment(df_clean, feature_cols, frac)
+            preds.unpersist()
+            runs.append({"run": rep, **res})
+            print(runs[-1])
+    df_runs = pd.DataFrame(runs)
+    summary = (
+        df_runs.groupby("scale_pct")
+        .agg(
+            rows=("rows", "first"),
+            repeats=("run", "count"),
+            time_mean_s=("execution_time_s", "mean"),
+            time_std_s=("execution_time_s", "std"),
+            time_min_s=("execution_time_s", "min"),
+            accuracy=("accuracy", "mean"),
+            f1_score=("f1_score", "mean"),
+        )
+        .reset_index()
+    )
+    summary["throughput_rows_per_s"] = summary["rows"] / summary["time_mean_s"]
+    return df_runs, summary
+
+
+def save(spark, df: pd.DataFrame, name: str, to_hdfs: bool):
+    os.makedirs(EVAL_DIR, exist_ok=True)
+    path = os.path.join(EVAL_DIR, f"{name}.csv")
+    df.round(6).to_csv(path, index=False)
+    print(f"Tersimpan: {path}")
+    if to_hdfs and not df.empty:
+        spark.createDataFrame(df).coalesce(1).write.mode("overwrite").option("header", True).csv(
+            f"{HDFS_RESULTS_DIR}/evaluation/{name}"
+        )
+
+
+def load_clean(spark, args):
+    if args.input_csv:
+        df = spark.read.csv(args.input_csv, header=True, inferSchema=True)
+        return df.withColumn("timestamp", F.to_timestamp("timestamp"))
+    path = args.input or (
+        os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.parquet") if args.local else HDFS_CLEAN_PARQUET
+    )
+    return spark.read.parquet(path)
+
+
+def main():
+    args = parse_args()
+    spark = create_spark_session("Kelompok8-AirQuality-Evaluation", local_mode=args.local)
+    to_hdfs = not args.local and not args.input_csv
+    try:
+        df_clean = load_clean(spark, args).cache()
+        feature_cols = get_active_feature_cols(df_clean)
+        print(f"Baris: {df_clean.count()} | Fitur aktif ({len(feature_cols)}): {feature_cols}")
+
+        if not args.skip_models:
+            detailed, importance = run_model_evaluation(df_clean, feature_cols, args.horizons)
+            save(spark, detailed, "evaluation_detailed", to_hdfs)
+            save(spark, importance, "feature_importance", to_hdfs)
+            cols = ["horizon_hours", "method", "accuracy", "f1_weighted", "recall_tidak_sehat", "roc_auc",
+                    "delta_accuracy_vs_persistence"]
+            print("\n=== RINGKASAN EVALUASI ===")
+            print(detailed[cols].round(4).to_string(index=False))
+
+        if args.scalability_repeats > 0:
+            runs, summary = run_repeated_scalability(df_clean, feature_cols, args.fractions, args.scalability_repeats)
+            save(spark, runs, "scalability_runs", to_hdfs)
+            save(spark, summary, "scalability_summary", to_hdfs)
+            print("\n=== RINGKASAN SKALABILITAS BERULANG ===")
+            print(summary.round(3).to_string(index=False))
+    finally:
+        spark.stop()
+
+
+if __name__ == "__main__":
+    main()

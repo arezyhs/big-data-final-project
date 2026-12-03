@@ -21,6 +21,11 @@ st.set_page_config(page_title="Kualitas Udara Indonesia | Kelompok 8", layout="w
 CLEAN_CSV = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.csv")
 COMPARISON_CSV = os.path.join(LOCAL_PROCESSED_DIR, "model_comparison.csv")
 HORIZON_CSV = os.path.join(LOCAL_PROCESSED_DIR, "horizon_metrics.csv")
+SCALABILITY_CSV = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
+EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
+EVAL_DETAILED_CSV = os.path.join(EVAL_DIR, "evaluation_detailed.csv")
+FEATURE_IMP_CSV = os.path.join(EVAL_DIR, "feature_importance.csv")
+SCAL_SUMMARY_CSV = os.path.join(EVAL_DIR, "scalability_summary.csv")
 
 TEAL, BLUE, RED, AMBER = "#14b8a6", "#38bdf8", "#ef4444", "#f59e0b"
 
@@ -130,7 +135,14 @@ def main():
             fig_c.add_trace(go.Bar(name="Accuracy (%)", x=df_c["model"], y=(df_c["accuracy"] * 100).round(2), marker_color=TEAL))
             fig_c.add_trace(go.Bar(name="F1-Score (%)", x=df_c["model"], y=(df_c["f1_score"] * 100).round(2), marker_color=BLUE))
             fig_c.update_layout(barmode="group")
-            fig_c.update_yaxes(title_text="Skor (%)", range=[84, 93])
+            # Garis pembanding: baseline persistence (tanpa ML) agar selisih antar model punya konteks.
+            if os.path.exists(EVAL_DETAILED_CSV):
+                df_e = pd.read_csv(EVAL_DETAILED_CSV)
+                base = df_e[(df_e["horizon_hours"] == 1) & (df_e["method"] == "Baseline: Persistence")]
+                if not base.empty:
+                    fig_c.add_hline(y=base["accuracy"].iloc[0] * 100, line_dash="dash", line_color=AMBER,
+                                    annotation_text="Baseline persistence (tanpa ML)", annotation_position="bottom right")
+            fig_c.update_yaxes(title_text="Skor (%) — sumbu diperbesar", range=[84, 93])
             st.plotly_chart(style_fig(fig_c, "Perbandingan 4 Model (Prediksi t+1 Jam)"), use_container_width=True)
 
     with col_m2:
@@ -144,6 +156,102 @@ def main():
                 fig_h.add_trace(go.Scatter(x=[f"t+{int(h)} jam" for h in sub["horizon_hours"]], y=(sub["accuracy"] * 100).round(2), mode="lines+markers", name=m_name, line=dict(color=clr, width=2.2)))
             fig_h.update_yaxes(title_text="Accuracy (%)", range=[74, 93])
             st.plotly_chart(style_fig(fig_h, "Akurasi Multi-Horizon 4 Model (1, 3, 6, 24 Jam)"), use_container_width=True)
+
+    render_detailed_evaluation()
+
+
+def render_detailed_evaluation():
+    """Bagian 3: baseline, confusion matrix, skalabilitas, feature importance, & sampel MongoDB."""
+    st.subheader("3. Evaluasi Mendalam: Baseline, Kesalahan Prediksi, & Skalabilitas")
+
+    if not os.path.exists(EVAL_DETAILED_CSV):
+        st.info(
+            "Hasil evaluasi lanjutan belum dibuat. Jalankan `src/evaluation/evaluate_models.py` "
+            "(lihat README) untuk menghasilkan `data/processed/evaluation/*.csv`."
+        )
+    else:
+        df_e = pd.read_csv(EVAL_DETAILED_CSV)
+        horizons = sorted(df_e["horizon_hours"].unique())
+        h = st.selectbox("Horizon prediksi", horizons, format_func=lambda x: f"t+{int(x)} jam")
+        sub = df_e[df_e["horizon_hours"] == h]
+
+        # Tabel ringkas: apakah ML lebih baik dari menebak status jam sekarang?
+        table = sub[["method", "accuracy", "f1_weighted", "recall_tidak_sehat", "precision_tidak_sehat",
+                     "roc_auc", "delta_accuracy_vs_persistence"]].copy()
+        table.columns = ["Metode", "Accuracy", "F1 (weighted)", "Recall Tidak Sehat", "Precision Tidak Sehat",
+                         "ROC-AUC", "Δ Accuracy vs Persistence"]
+        st.dataframe(table.style.format({c: "{:.4f}" for c in table.columns[1:]}), hide_index=True,
+                     use_container_width=True)
+        st.caption(
+            f"Data uji: {int(sub['test_rows'].iloc[0]):,} baris, {sub['test_rasio_tidak_sehat'].iloc[0] * 100:.1f}% "
+            "berstatus Tidak Sehat. Baseline persistence = status jam depan diasumsikan sama dengan jam sekarang. "
+            "ROC-AUC baseline dihitung dari prediksi 0/1 sehingga tidak sebanding langsung dengan model."
+        )
+
+        col_a, col_b = st.columns(2)
+        with col_a:
+            method = st.selectbox("Confusion matrix untuk", list(sub["method"]))
+            r = sub[sub["method"] == method].iloc[0]
+            z = [[r["tn"], r["fp"]], [r["fn"], r["tp"]]]
+            fig_cm = go.Figure(go.Heatmap(
+                z=z, x=["Prediksi Baik", "Prediksi Tidak Sehat"], y=["Aktual Baik", "Aktual Tidak Sehat"],
+                colorscale="Teal", showscale=False,
+                text=[[f"{int(v):,}" for v in row] for row in z], texttemplate="%{text}",
+            ))
+            fig_cm.update_yaxes(autorange="reversed")
+            st.plotly_chart(style_fig(fig_cm, f"Confusion Matrix — {method}"), use_container_width=True)
+            st.caption(f"Kejadian Tidak Sehat yang terlewat (false negative): {int(r['fn']):,} jam.")
+
+        with col_b:
+            if os.path.exists(FEATURE_IMP_CSV):
+                df_f = pd.read_csv(FEATURE_IMP_CSV)
+                m = st.selectbox("Kontribusi fitur untuk", list(df_f["model"].unique()))
+                fsub = df_f[df_f["model"] == m].sort_values("kontribusi_relatif")
+                fig_f = go.Figure(go.Bar(x=fsub["kontribusi_relatif"] * 100, y=fsub["feature"], orientation="h",
+                                         marker_color=BLUE))
+                fig_f.update_xaxes(title_text="Kontribusi relatif (%)")
+                st.plotly_chart(style_fig(fig_f, f"Kontribusi Fitur — {m} (t+1)"), use_container_width=True)
+                st.caption("Model pohon: feature importance. Model linear: |koefisien| pada fitur terstandardisasi.")
+
+    # Skalabilitas: pakai hasil berulang (rata-rata ± std) bila ada, selain itu hasil satu kali run.
+    if os.path.exists(SCAL_SUMMARY_CSV):
+        df_s = pd.read_csv(SCAL_SUMMARY_CSV)
+        x, y, err = df_s["scale_pct"], df_s["time_mean_s"], df_s["time_std_s"]
+        title = f"Waktu Eksekusi LinearSVC per Skala Data (rata-rata ± std, {int(df_s['repeats'].iloc[0])} ulangan)"
+    elif os.path.exists(SCALABILITY_CSV):
+        df_s = pd.read_csv(SCALABILITY_CSV)
+        x, y, err = df_s["scale_pct"], df_s["execution_time_s"], None
+        title = "Waktu Eksekusi LinearSVC per Skala Data (1 kali run)"
+    else:
+        df_s = None
+    if df_s is not None:
+        fig_s = go.Figure()
+        fig_s.add_trace(go.Bar(x=[f"{int(v)}%" for v in x], y=y, marker_color=TEAL, name="Waktu (s)",
+                               error_y=dict(type="data", array=err) if err is not None else None,
+                               text=[f"{int(n):,} baris" for n in df_s["rows"]], textposition="outside"))
+        fig_s.update_yaxes(title_text="Waktu (detik)", range=[0, float((y + (err if err is not None else 0)).max()) * 1.3])
+        st.plotly_chart(style_fig(fig_s, title, height=300), use_container_width=True)
+
+    # Sampel prediksi yang dibaca kembali dari MongoDB (Panduan 6.D), dengan fallback bila Mongo mati.
+    with st.expander("Sampel prediksi LinearSVC dari MongoDB"):
+        docs, error = load_mongo_samples()
+        if error:
+            st.write(f"MongoDB tidak dapat diakses ({error}). Nyalakan cluster Docker untuk menampilkan data.")
+        elif docs:
+            st.dataframe(pd.DataFrame(docs), hide_index=True, use_container_width=True)
+        else:
+            st.write("Koleksi MongoDB kosong. Jalankan `mllib_pipeline.py --save-mongo` terlebih dahulu.")
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def load_mongo_samples(limit: int = 20):
+    """Cache 60 detik agar dashboard tidak menunggu timeout Mongo di setiap interaksi."""
+    try:
+        from src.storage.mongo_sink import read_sample_predictions
+
+        return read_sample_predictions(limit=limit), None
+    except Exception as exc:  # MongoDB tidak berjalan / pymongo tidak terpasang
+        return [], type(exc).__name__
 
 
 if __name__ == "__main__":
