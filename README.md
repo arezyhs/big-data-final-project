@@ -191,6 +191,26 @@ docker exec -it kelompok8-mongo mongosh --eval "use kelompok8_air_quality; db.pr
 
 ---
 
+### Langkah 6b: Evaluasi Lanjutan (Baseline, Confusion Matrix, AUC, Feature Importance, Skalabilitas Berulang)
+Skrip [src/evaluation/evaluate_models.py](src/evaluation/evaluate_models.py) melengkapi `mllib_pipeline.py` tanpa mengubahnya. Split waktu 80:20, fitur, dan hyperparameter yang dipakai sama persis, jadi angkanya sebanding dengan tabel di bawah.
+
+```powershell
+# Evaluasi 4 model + 2 baseline di semua horizon, plus uji skala LinearSVC diulang 5x (1 warm-up dibuang)
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/evaluation/evaluate_models.py --horizons 1 3 6 24 --scalability-repeats 5
+
+# Alternatif tanpa HDFS: baca CSV bersih lokal dengan Spark mode lokal di dalam container
+docker compose run --rm --no-deps kelompok8-spark-master /opt/spark/bin/spark-submit --master "local[4]" --driver-memory 2g /app/src/evaluation/evaluate_models.py --local --input-csv /app/data/processed/air_quality_clean.csv --horizons 1 3 6 24 --scalability-repeats 5
+```
+
+Output di `data/processed/evaluation/` (dan `/user/kelompok8/air_quality/results/evaluation/` di HDFS):
+* `evaluation_detailed.csv`: confusion matrix (TN/FP/FN/TP), accuracy, metrik weighted & macro, precision/recall/F1 kelas *Tidak Sehat*, ROC-AUC, PR-AUC, serta selisih terhadap baseline. Tersedia per horizon untuk 4 model dan 2 baseline (**persistence**: status jam depan = status jam sekarang; **kelas mayoritas**).
+* `feature_importance.csv`: feature importance (RF, GBT) dan koefisien terstandar (LinearSVC, LR) pada horizon `t+1`.
+* `scalability_runs.csv` & `scalability_summary.csv`: waktu eksekusi tiap ulangan beserta rata-rata ± standar deviasi per skala.
+
+Semua hasil ini otomatis tampil di bagian **"3. Evaluasi Mendalam"** pada dashboard.
+
+---
+
 ### Langkah 7: Generate Grafik 300 DPI & Jalankan Notebook
 ```powershell
 # Buat ulang 6 grafik PNG resolusi tinggi di reports/figures/
