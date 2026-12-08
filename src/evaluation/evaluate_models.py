@@ -155,7 +155,7 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
     rows, importance_rows = [], []
     for h in sorted(horizons):
         df_h = make_horizon_df(df_clean, df_base, h).cache()
-        train_df, test_df = time_based_split(df_h, train_ratio=0.8)
+        train_df, test_df = time_based_split(df_h, train_ratio=0.8, horizon_hours=h)
         train_df, test_df = train_df.cache(), test_df.cache()
         n_train, n_test = train_df.count(), test_df.count()
         common = {

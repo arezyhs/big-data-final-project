@@ -123,7 +123,7 @@ Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, networ
    * **Kelas `1` (Tidak Sehat):** Melebihi salah satu ambang batas di atas (nilai final mengikuti `data_quality_report.csv`).
 
 ### C. Analisis Eksploratif (Spark SQL)
-1. **Agregasi Spasial:** Rata-rata, standar deviasi, dan maksimum $\text{PM}_{2.5}$ serta $\text{PM}_{10}$ per stasiun/kota (`eda_spatial.csv`).
+1. **Agregasi Spasial:** Rata-rata, standar deviasi, dan maksimum $\text{PM}_{2.5}$ per stasiun/kota (`eda_spatial.csv`). Agregat hanya memakai nilai yang benar-benar terukur, bukan hasil imputasi. Karena itu $\text{PM}_{10}$ hanya terisi untuk 3 stasiun yang punya sensornya (Qoryah Darussalam, Depok, Wedomartani), dan stasiun lain bernilai kosong.
 2. **Pola Diurnal & Temporal:** Rata-rata polutan berdasarkan `MONTH(timestamp)` dan `HOUR(timestamp)` (`eda_temporal.csv`).
 3. **Distribusi Kejadian Ekstrem:** Frekuensi dan persentase jam berstatus *Tidak Sehat* per lokasi pemantauan (`eda_extreme.csv`).
 
@@ -139,19 +139,25 @@ Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, networ
 ## 7. Ringkasan Hasil Eksperimen (*Time-Based Split* Kronologis 80:20)
 
 ### A. Hasil Uji Skalabilitas `LinearSVC`
-| Skala | Total Baris | Train / Test | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **25%** | 41.653 | 33.282 / 8.371 | 4.829 | 0.8909 | 0.8888 | 0.8909 | 0.8892 |
-| **50%** | 83.078 | 66.391 / 16.687 | 4.115 | 0.8946 | 0.8927 | 0.8946 | 0.8929 |
-| **100%** | 165.667 | 132.473 / 33.194 | 5.202 | 0.8945 | 0.8925 | 0.8945 | 0.8928 |
+| Skala | Total Baris | Waktu rata-rata ± std (s, 5 ulangan) | Accuracy | F1-Score |
+| :---: | :---: | :---: | :---: | :---: |
+| **25%** | 41.404 | 5.097 ± 1.237 | 0.8932 | 0.8910 |
+| **50%** | 83.073 | 3.983 ± 0.962 | 0.8939 | 0.8922 |
+| **100%** | 165.667 | 7.067 ± 0.808 | 0.8946 | 0.8929 |
+
+Sumber: `data/processed/evaluation/scalability_summary.csv` (rata-rata 5 ulangan setelah warm-up JVM). Skala 25% justru lebih lambat dari 50% dan simpangan bakunya sekitar 1 detik, jadi pada cluster 1 worker ini waktu eksekusi didominasi *overhead* Spark, bukan jumlah data. Tabel ini tidak dipakai untuk klaim *speedup*. Accuracy dan F1 stabil di semua skala.
 
 ### B. Perbandingan 4 Model Spark MLlib (100% Data, `t+1`)
-| Model | Waktu (detik) | Accuracy | Precision | Recall | F1-Score |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **`LinearSVC`** *(Utama)* | 5.097 | 0.8945 | 0.8925 | 0.8945 | 0.8928 |
-| **`LogisticRegression`** | **1.624** | 0.8964 | 0.8952 | 0.8964 | 0.8957 |
-| **`RandomForest`** | 9.296 | **0.9022** | **0.9014** | **0.9022** | **0.9017** |
-| **`GBTClassifier`** | 12.099 | 0.9005 | 0.8997 | 0.9005 | 0.9000 |
+| Metode | Accuracy | F1 (weighted) | Precision *Tidak Sehat* | Recall *Tidak Sehat* | ROC-AUC | Δ Accuracy vs Persistence |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Baseline: persistence | 0.8911 | 0.8910 | 0.7990 | 0.7986 | – | 0 |
+| Baseline: kelas mayoritas | 0.7292 | 0.6150 | 0.0000 | 0.0000 | – | −16,18 poin |
+| **`LinearSVC`** *(Utama)* | 0.8946 | 0.8929 | **0.8378** | 0.7574 | 0.9473 | +0,35 poin |
+| **`LogisticRegression`** | 0.8966 | 0.8958 | 0.8230 | 0.7873 | 0.9480 | +0,55 poin |
+| **`RandomForest`** | 0.9015 | **0.9014** | 0.8193 | **0.8160** | 0.9531 | +1,04 poin |
+| **`GBTClassifier`** | **0.9016** | 0.9012 | 0.8273 | 0.8046 | **0.9547** | +1,06 poin |
+
+Sumber: `data/processed/evaluation/evaluation_detailed.csv` (data uji 33.245 baris, 27,1% *Tidak Sehat*). **Persistence** menebak status jam depan sama dengan status jam sekarang, tanpa ML. Keempat model hanya unggul 0,35–1,06 poin dari baseline ini, jadi akurasi ~0,90 sebagian besar berasal dari *persistence* PM2.5. Precision dan recall dihitung untuk kelas *Tidak Sehat*. *Weighted recall* tidak dilaporkan karena nilainya selalu sama dengan accuracy. Waktu latih + prediksi setelah warm-up (`model_comparison.csv`): `LinearSVC` 5,097 s, `LogisticRegression` 1,624 s, `RandomForest` 9,296 s, `GBTClassifier` 12,099 s.
 
 ### C. Hasil Uji Multi-Horizon 4 Model (`t+1`, `t+3`, `t+6`, `t+24` Jam)
 | Horizon | `LinearSVC` (Acc / F1) | `LogisticRegression` (Acc / F1) | `RandomForest` (Acc / F1) | `GBTClassifier` (Acc / F1) |
@@ -169,11 +175,12 @@ Jumlah baris valid per horizon: **t+1 = 165.667**, **t+3 = 164.644**, **t+6 = 16
 * **Multi-horizon.** Label $t+h$ dihitung dari basis fitur penuh 170.128 baris (`air_quality_base.parquet`), sehingga horizon $t+3/t+6/t+24$ tidak bias oleh filter label $t+1$. Untuk $t+1$, jumlah baris tetap 165.667 seperti eksperimen utama; rincian tiap horizon ada di `horizon_metrics.csv`. Waktu eksekusi pada uji ini tidak dipakai untuk klaim skalabilitas karena model pertama tiap horizon memuat overhead *first-fit*. Angka $t+1$ berasal dari run terpisah sehingga dapat berbeda pada digit terakhir.
 * **Waktu eksekusi.** Cluster hanya memakai satu worker (2 core, 2 GB) dan warm-up JVM dijalankan sebelum pengukuran. Metrik waktu adalah *wall-clock* pipeline pada lingkungan terbatas, bukan *strong scaling* ideal.
 * **Akurasi.** Target $t+1$ sangat berkorelasi dengan kondisi $t$, sehingga skor sekitar 0,89–0,90 sebagian besar mencerminkan *persistence* PM2.5, bukan bukti kausalitas.
+* **Embargo pada batas split.** Label baris jam $t$ berasal dari jam $t+h$, sehingga baris latih dalam $h$ jam terakhir sebelum batas split sebenarnya berlabel status di periode uji (0,04% data latih untuk $t+1$, 0,92% untuk $t+24$). Baris tersebut kini dibuang dari data latih (`time_based_split(..., horizon_hours=h)`). Tabel di atas masih berasal dari run sebelum embargo dan akan sedikit berubah setelah pipeline dijalankan ulang.
 
 ### E. Artefak Lokal Siap Pakai (Cadangan Non-HDFS)
 * **Notebook Interaktif:** `notebooks/AirQuality_BigData_Pipeline.ipynb`
 * **Grafik 300 DPI:** `reports/figures/fig1_*.png` s.d. `fig6_*.png`
-* **Dataset & Metrik:** `data/processed/air_quality_clean.csv`, `data/processed/eda/*.csv`, `data/processed/scalability_metrics.csv`, `data/processed/model_comparison.csv`, `data/processed/horizon_metrics.csv`, `data/processed/data_quality_report.csv`, dan `data/processed/feature_quality.csv`
+* **Dataset & Metrik:** `data/processed/air_quality_clean.csv`, `data/processed/eda/*.csv`, `data/processed/scalability_metrics.csv`, `data/processed/model_comparison.csv`, `data/processed/horizon_metrics.csv`, `data/processed/data_quality_report.csv`, `data/processed/feature_quality.csv`, serta hasil evaluasi lanjutan di `data/processed/evaluation/` (baseline, confusion matrix, AUC, feature importance, skalabilitas berulang)
 * **MongoDB:** 100 dokumen prediksi terverifikasi di `kelompok8_air_quality.predictions`.
 
 ---
