@@ -39,7 +39,7 @@ def load_raw_param_counts() -> pd.Series:
     """Jumlah baris mentah per parameter.
 
     openaq_raw.csv tidak di-commit (di-gitignore), jadi di clone baru angka diambil dari
-    metrik ``raw_param_*`` di data_quality_report.csv yang ditulis preprocessing_eda.py.
+    metrik ``raw_param_*`` di data_quality_report.csv yang ditulis 02_preprocessing_eda.py.
     """
     if os.path.exists(LOCAL_RAW_CSV):
         return pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])["parameter"].value_counts()
@@ -54,7 +54,7 @@ def load_raw_param_counts() -> pd.Series:
             return counts.sort_values(ascending=False)
     raise FileNotFoundError(
         f"{LOCAL_RAW_CSV} tidak ada dan {LOCAL_QUALITY_REPORT} tidak memuat metrik raw_param_*. "
-        "Jalankan ingestion atau preprocessing_eda.py terlebih dahulu."
+        "Jalankan 01_ingest_openaq.py atau 02_preprocessing_eda.py terlebih dahulu."
     )
 
 

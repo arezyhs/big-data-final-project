@@ -1,4 +1,4 @@
-"""Pipeline klasifikasi kualitas udara menggunakan Spark MLlib LinearSVC."""
+"""[04] Pipeline klasifikasi eksplorasi menggunakan Spark MLlib LinearSVC."""
 
 from __future__ import annotations
 
@@ -482,7 +482,7 @@ def main():
                 comp_preds.unpersist()
 
         if args.horizons and set(args.horizons) != {1}:
-            raise SystemExit("Horizon tambahan dihapus dari alur utama; evaluasi utama dijalankan di evaluate_models.py.")
+            raise SystemExit("Horizon tambahan dihapus dari alur utama; evaluasi klasifikasi terdahulu dijalankan di 05_evaluate_models.py.")
 
         if args.save_mongo and last_predictions is not None:
             from src.storage.mongo_sink import read_sample_predictions, save_predictions_to_mongo

@@ -1,14 +1,14 @@
-# Klasifikasi Kualitas Udara dengan Hadoop dan Spark
+# Pipeline Prediksi Kualitas Udara dengan Hadoop dan Spark
 
 **Proyek Akhir Big Data - Kelompok 3, Program Studi Informatika, Universitas Negeri Surabaya**
 
 ## Fokus penelitian
 
-**Masalah:** kategori ISPU yang dibentuk dari rerata PM2.5 24 jam mungkin sangat persisten antarjam, sehingga akurasi model ML dapat tampak tinggi tanpa memberi nilai tambah.
+**Fokus eksperimen:** prediksi konsentrasi PM2.5 terukur satu jam ke depan, dibanding persistence, pada split temporal dan stasiun tertahan. Target hanya memakai pengukuran aktual dengan jarak tepat satu jam. Hasil regresi akan disimpan ke `data/processed/pm25_regression_metrics.csv`.
 
-**Pertanyaan penelitian:** apakah **LinearSVC pada Spark MLlib** memprediksi kategori ISPU satu jam ke depan lebih baik daripada **baseline persistence** (kategori saat ini diteruskan ke jam berikutnya)?
+## Hasil klasifikasi terdahulu (eksplorasi)
 
-**Temuan pada evaluasi yang tersedia:** persistence accuracy 0,9971 dan recall kelas positif 0,9726; LinearSVC accuracy 0,9716 dan recall positif 0,4790. Pada eksperimen ini ML tidak mengungguli persistence. Pembahasan harus menyebut distribusi kelas positif hanya 5,14%, overlap jendela rerata 24 jam, serta keterbatasan data.
+Klasifikasi LinearSVC vs persistence yang dilaporkan di bawah adalah **eksperimen terdahulu/eksplorasi**, bukan pertanyaan utama. Laporkan hasil regresi setelah skrip berhasil dijalankan dan hasilnya diverifikasi.
 
 Hadoop dan Spark digunakan untuk memenuhi kebutuhan implementasi Big Data dalam panduan. Dataset sekitar 182 ribu baris bukan dasar untuk mengklaim volume big data atau speedup.
 
@@ -36,7 +36,8 @@ Copy-Item .env.example .env
 Isi `OPENAQ_API_KEY` di `.env`. Jika data mentah belum tersedia:
 
 ```powershell
-python -m src.ingestion.ingest_openaq
+$env:PYTHONPATH = (Get-Location).Path
+python src/ingestion/01_ingest_openaq.py
 ```
 
 ### 2. HDFS dan preprocessing Spark
@@ -46,7 +47,7 @@ docker compose up -d --build
 docker exec kelompok8-namenode bash -c "hdfs dfsadmin -safemode wait && hdfs dfs -mkdir -p /user/kelompok8/air_quality/raw && hdfs dfs -put -f /app/data/raw/openaq_raw.csv /user/kelompok8/air_quality/raw/"
 docker exec kelompok8-namenode hdfs dfs -ls -h /user/kelompok8/air_quality/raw
 docker exec -u root kelompok8-spark-master chmod -R 777 /app/data/processed
-docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/preprocessing_eda.py
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/02_preprocessing_eda.py
 ```
 
 Spark membaca data mentah dari HDFS, mem-pivot dan membersihkan data, membentuk label, dan menjalankan minimal tiga analisis Spark SQL/DataFrame:
@@ -57,20 +58,29 @@ Spark membaca data mentah dari HDFS, mem-pivot dan membersihkan data, membentuk 
 
 Hasil disimpan ke HDFS dan salinan CSV lokal di `data/processed/`.
 
-### 3. LinearSVC dan baseline persistence
+### 3. Eksperimen regresi PM2.5
 
 ```powershell
-docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/mllib_pipeline.py --compare --skip-scalability
-docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/evaluation/evaluate_models.py --horizons 1 --skip-warmup
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/03_pm25_regression.py
+```
+
+Skrip menggunakan target PM2.5 yang benar-benar terukur tepat satu jam setelah waktu asal, membandingkan Linear Regression dan Random Forest Regressor dengan persistence, lalu menyimpan MAE/RMSE dan skill score ke `data/processed/pm25_regression_metrics.csv`. Split stasiun tertahan menguji stasiun yang tidak dipakai untuk pelatihan pada periode uji mendatang.
+
+### 4. Eksperimen klasifikasi terdahulu
+
+```powershell
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/spark/04_mllib_pipeline.py --compare --skip-scalability
+docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/evaluation/05_evaluate_models.py --horizons 1 --skip-warmup
 ```
 
 Perintah pertama melatih LinearSVC MLlib. Perintah kedua menghitung perbandingan pada split kronologis 80:20 ber-embargo, termasuk persistence, confusion matrix, accuracy, precision, recall, F1, ROC-AUC, dan PR-AUC. Karena kelas positif minoritas, jangan menafsirkan accuracy saja.
 
-### 4. Visualisasi dan demonstrasi
+### 5. Visualisasi dan demonstrasi
 
 ```powershell
-python -m src.visualization.generate_charts
-streamlit run src/dashboard/app.py
+$env:PYTHONPATH = (Get-Location).Path
+python src/visualization/06_generate_charts.py
+streamlit run src/dashboard/07_dashboard.py
 ```
 
 Spark Master UI: `http://localhost:28080`; HDFS NameNode UI: `http://localhost:29870`. MongoDB bersifat opsional menurut panduan mata kuliah.
@@ -92,12 +102,14 @@ Distribusi stasiun dan kelas tidak seimbang; PM10/O3 dan gas lain tidak tersedia
 
 ## Berkas utama
 
-- `src/ingestion/ingest_openaq.py` - pengambilan data OpenAQ.
-- `src/spark/preprocessing_eda.py` - HDFS, cleaning, label, dan tiga analisis Spark.
+- `src/ingestion/01_ingest_openaq.py` - pengambilan data OpenAQ.
+- `src/spark/02_preprocessing_eda.py` - HDFS, cleaning, label, dan tiga analisis Spark.
+- `src/spark/03_pm25_regression.py` - prediksi PM2.5 t+1 dan evaluasi terhadap persistence.
 - `src/spark/feature_engineering.py` - fitur waktu dan target ISPU.
-- `src/spark/mllib_pipeline.py` - LinearSVC Spark MLlib.
-- `src/evaluation/evaluate_models.py` - evaluasi LinearSVC dan baseline.
-- `src/dashboard/app.py` - demo Streamlit.
+- `src/spark/04_mllib_pipeline.py` - LinearSVC untuk eksperimen terdahulu.
+- `src/evaluation/05_evaluate_models.py` - evaluasi klasifikasi terdahulu.
+- `src/visualization/06_generate_charts.py` - pembuatan grafik.
+- `src/dashboard/07_dashboard.py` - demo Streamlit.
 - `notebooks/AirQuality_BigData_Pipeline.ipynb` - ringkasan analisis.
 - `docs/Catatan.md` - metode dan pembahasan hasil.
 

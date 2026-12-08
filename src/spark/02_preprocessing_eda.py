@@ -1,4 +1,4 @@
-"""PySpark Preprocessing, Labeling (t+1), dan Exploratory Data Analysis (Spark SQL)."""
+"""[02] PySpark preprocessing, labeling, dan exploratory data analysis."""
 
 from __future__ import annotations
 
@@ -295,7 +295,7 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
     greater_than_one_hour = gaps.filter(F.col("_gap_hours") > 1.0).count()
 
     # Cakupan dihitung pada dataset final (setelah filter label) agar konsisten
-    # dengan audit fitur di mllib_pipeline.py.
+    # dengan audit fitur di 04_mllib_pipeline.py.
     coverage_row = df_labeled.agg(
         *[F.avg(f"{p}_observed").alias(p) for p in TARGET_PARAMETERS]
     ).collect()[0]

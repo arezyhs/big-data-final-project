@@ -45,7 +45,7 @@ Distribusi kelas dan lokasi tidak merata; cakupan polutan selain PM2.5 rendah; d
 
 ## Replikasi
 
-Lihat langkah per langkah dan perintah Windows PowerShell pada `README.md`. Alur inti: ingestion OpenAQ ? upload HDFS ? `src/spark/preprocessing_eda.py` ? `src/spark/mllib_pipeline.py --compare --skip-scalability` ? `src/evaluation/evaluate_models.py --horizons 1` ? grafik/dashboard.
+Lihat langkah dan perintah PowerShell pada `README.md`. Alur utama: `src/ingestion/01_ingest_openaq.py` ? upload HDFS ? `src/spark/02_preprocessing_eda.py` ? `src/spark/03_pm25_regression.py` ? grafik/dashboard. Skrip klasifikasi bernomor 04-05 merupakan eksperimen terdahulu.
 
 Artefak inti: `data/processed/data_quality_report.csv`, tiga CSV EDA, `data/processed/model_comparison.csv`, dan `data/processed/evaluation/evaluation_detailed.csv`.
 

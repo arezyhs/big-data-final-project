@@ -49,7 +49,7 @@ def main():
     st.plotly_chart(fig,use_container_width=True)
     st.subheader("Pertanyaan utama: apakah ML mengungguli persistence?")
     if not os.path.exists(EVAL):
-        st.info("Jalankan src/evaluation/evaluate_models.py untuk membuat evaluasi t+1.")
+        st.info("Jalankan src/evaluation/05_evaluate_models.py untuk membuat evaluasi klasifikasi terdahulu.")
         return
     res=pd.read_csv(EVAL)
     res=res[res.horizon_hours==1].copy()

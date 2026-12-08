@@ -8,10 +8,10 @@ pipeline utama agar angka bisa dibandingkan.
 Contoh pemakaian (di cluster Docker Kelompok 8):
     docker exec kelompok8-spark-master /opt/spark/bin/spark-submit \
         --master spark://kelompok8-spark-master:7077 \
-        /app/src/evaluation/evaluate_models.py --horizons 1
+        /app/src/evaluation/05_evaluate_models.py --horizons 1
 
 Tanpa HDFS (membaca CSV bersih lokal):
-    spark-submit src/evaluation/evaluate_models.py --local --input-csv data/processed/air_quality_clean.csv
+    spark-submit src/evaluation/05_evaluate_models.py --local --input-csv data/processed/air_quality_clean.csv
 
 Output (data/processed/evaluation/):
     evaluation_detailed.csv   metrik lengkap per horizon & metode (termasuk 2 baseline)
@@ -341,7 +341,7 @@ def load_base(spark, args, df_clean):
     except Exception as exc:
         msg = (
             f"Basis fitur multi-horizon tidak dapat dibaca dari {path} ({type(exc).__name__}: {exc}). "
-            "Jalankan ulang src/spark/preprocessing_eda.py untuk membuatnya."
+            "Jalankan ulang src/spark/02_preprocessing_eda.py untuk membuatnya."
         )
         if not args.allow_clean_fallback:
             raise SystemExit(f"ERROR: {msg} Atau tambahkan --allow-clean-fallback (hasil tidak sebanding).")
