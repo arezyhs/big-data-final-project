@@ -1,0 +1,4 @@
+method,jenis,n_features,train_rows,test_rows,train_rasio_tidak_sehat,test_rasio_tidak_sehat,execution_time_s,model,tn,fp,fn,tp,accuracy,precision_weighted,f1_weighted,f1_macro,precision_tidak_sehat,recall_tidak_sehat,f1_tidak_sehat,roc_auc,pr_auc
+LogisticRegression,single_node,15,128247,32029,0.125991,0.05136,0.6723,LogisticRegression,30304,80,341,1304,0.986856,0.986475,0.986317,0.927056,0.942197,0.792705,0.86101,0.995835,0.946161
+LinearSVC,single_node,15,128247,32029,0.125991,0.05136,0.8815,LinearSVC,30314,70,353,1292,0.986793,0.986441,0.986202,0.9262,0.948605,0.78541,0.859328,0.995824,0.946408
+RandomForest,single_node,15,128247,32029,0.125991,0.05136,1.9469,RandomForest,30294,90,406,1239,0.984514,0.983976,0.983731,0.912551,0.93228,0.753191,0.833221,0.994522,0.929391

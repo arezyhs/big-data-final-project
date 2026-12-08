@@ -14,12 +14,15 @@ from src.config import (
     HDFS_EDA_DIR,
     HDFS_QUALITY_DIR,
     HDFS_RAW_CSV,
+    ISPU_SEDANG_MIN,
+    ISPU_TIDAK_SEHAT_MIN,
     LOCAL_BASE_CSV,
     LOCAL_CLEAN_CSV,
     LOCAL_EDA_DIR,
     LOCAL_PROCESSED_DIR,
     LOCAL_RAW_CSV,
     TARGET_PARAMETERS,
+    WHO_PM25_24H,
 )
 from src.spark.feature_engineering import (
     add_base_features,
@@ -69,8 +72,16 @@ def load_and_pivot(df_raw: DataFrame) -> DataFrame:
     return df_wide
 
 
-def clean_and_impute(df_wide: DataFrame) -> DataFrame:
-    """Bersihkan anomali stasiun, filter stasiun <100 jam, dan imputasi median per stasiun."""
+def clean_and_impute(
+    df_wide: DataFrame, impute_scope: str = "train", train_ratio: float = 0.8
+) -> DataFrame:
+    """Bersihkan anomali stasiun, filter stasiun <100 jam, dan imputasi median.
+
+    Median dihitung dari periode latih saja (``impute_scope="train"``) agar
+    statistik periode uji tidak bocor ke data latih. Untuk PM2.5 yang terukur
+    100%, imputasi tidak mengubah nilai; aturan ini terutama menjaga kolom
+    polutan lain yang jarang terukur.
+    """
     non_null_count = sum(
         F.when(F.col(param).isNotNull(), 1).otherwise(0) for param in TARGET_PARAMETERS
     )
@@ -88,14 +99,20 @@ def clean_and_impute(df_wide: DataFrame) -> DataFrame:
     )
     df_filtered = df_filtered.join(valid_stations, on="location_id", how="inner")
 
-    # Hitung median per stasiun serta median global sebagai fallback
-    station_medians = df_filtered.groupBy("location_id").agg(
+    if impute_scope != "train":
+        raise ValueError("impute_scope harus 'train'; statistik full-period dilarang.")
+    df_filtered = df_filtered.withColumn("_ts_epoch", F.unix_timestamp("timestamp"))
+    cutoff = df_filtered.approxQuantile("_ts_epoch", [train_ratio], 0.0)[0]
+    med_source = df_filtered.filter(F.col("_ts_epoch") <= cutoff)
+
+    # Hitung median per stasiun serta median global (dari periode latih) sebagai fallback
+    station_medians = med_source.groupBy("location_id").agg(
         *[
             F.expr(f"percentile_approx({p}, 0.5)").alias(f"{p}_st_med")
             for p in TARGET_PARAMETERS
         ]
     )
-    global_row = df_filtered.agg(
+    global_row = med_source.agg(
         *[
             F.expr(f"percentile_approx({p}, 0.5)").alias(f"{p}_gl_med")
             for p in TARGET_PARAMETERS
@@ -106,12 +123,14 @@ def clean_and_impute(df_wide: DataFrame) -> DataFrame:
     for p in TARGET_PARAMETERS:
         gl_val = global_row[f"{p}_gl_med"]
         gl_lit = float(gl_val) if gl_val is not None else 0.0
-        df_joined = df_joined.withColumn(
-            p,
-            F.coalesce(F.col(p), F.col(f"{p}_st_med"), F.lit(gl_lit)),
-        ).drop(f"{p}_st_med")
+        # Kolom yang sama sekali tidak terukur tetap NULL (bukan nol palsu).
+        if gl_val is not None:
+            df_joined = df_joined.withColumn(
+                p, F.coalesce(F.col(p), F.col(f"{p}_st_med"), F.lit(gl_lit))
+            )
+        df_joined = df_joined.drop(f"{p}_st_med")
 
-    return df_joined
+    return df_joined.drop("_ts_epoch")
 
 
 def run_eda_queries(
@@ -227,6 +246,31 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
     labeled_rows = df_labeled.count()
 
     label_counts = {int(row["label"]): row["count"] for row in df_labeled.groupBy("label").count().collect()}
+    moderate_counts = {
+        int(row["label_moderate"]): row["count"]
+        for row in df_labeled.groupBy("label_moderate").count().collect()
+    }
+    epa_counts = {
+        int(row["label_moderate_epa"]): row["count"]
+        for row in df_labeled.groupBy("label_moderate_epa").count().collect()
+    }
+    threshold15_counts = {
+        int(row["label_threshold_15_5"]): row["count"]
+        for row in df_labeled.groupBy("label_threshold_15_5").count().collect()
+    }
+    threshold55_counts = {
+        int(row["label_threshold_55_5"]): row["count"]
+        for row in df_labeled.groupBy("label_threshold_55_5").count().collect()
+    }
+    who_counts = {
+        int(row["label_who"]): row["count"]
+        for row in df_labeled.groupBy("label_who").count().collect()
+    }
+    ispu_category_counts = {
+        row["ispu_category_t"]: row["count"]
+        for row in df_labeled.groupBy("ispu_category_t").count().collect()
+        if row["ispu_category_t"]
+    }
 
     # Jumlah baris mentah per parameter: dipakai Gambar 1 & notebook bila openaq_raw.csv
     # (di-gitignore) tidak tersedia di clone.
@@ -269,6 +313,29 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
         {"metric": "label_1_tidak_sehat", "value": label_counts.get(1, 0)},
         {"metric": "label_0_pct", "value": pct(label_counts.get(0, 0), labeled_rows)},
         {"metric": "label_1_pct", "value": pct(label_counts.get(1, 0), labeled_rows)},
+        {"metric": "label_moderate_0", "value": moderate_counts.get(0, 0)},
+        {"metric": "label_moderate_1", "value": moderate_counts.get(1, 0)},
+        {"metric": "label_moderate_1_pct", "value": pct(moderate_counts.get(1, 0), labeled_rows)},
+        {"metric": "label_us_epa_0", "value": epa_counts.get(0, 0)},
+        {"metric": "label_us_epa_1", "value": epa_counts.get(1, 0)},
+        {"metric": "label_us_epa_1_pct", "value": pct(epa_counts.get(1, 0), labeled_rows)},
+        {"metric": "label_pm25_15_5_1", "value": threshold15_counts.get(1, 0)},
+        {"metric": "label_pm25_55_5_1", "value": threshold55_counts.get(1, 0)},
+        {"metric": "label_who_0", "value": who_counts.get(0, 0)},
+        {"metric": "label_who_1", "value": who_counts.get(1, 0)},
+        {"metric": "label_who_1_pct", "value": pct(who_counts.get(1, 0), labeled_rows)},
+        {"metric": "ispu_baik", "value": ispu_category_counts.get("Baik", 0)},
+        {"metric": "ispu_sedang", "value": ispu_category_counts.get("Sedang", 0)},
+        {"metric": "ispu_tidak_sehat", "value": ispu_category_counts.get("Tidak Sehat", 0)},
+        {"metric": "ispu_sangat_tidak_sehat", "value": ispu_category_counts.get("Sangat Tidak Sehat", 0)},
+        {"metric": "ispu_berbahaya", "value": ispu_category_counts.get("Berbahaya", 0)},
+        {"metric": "ispu_tidak_sehat_threshold", "value": ISPU_TIDAK_SEHAT_MIN},
+        {"metric": "ispu_sedang_threshold", "value": ISPU_SEDANG_MIN},
+        {"metric": "who_pm25_threshold", "value": WHO_PM25_24H},
+        {"metric": "impute_train_only", "value": 1.0},
+        {"metric": "label_window_hours", "value": 24.0},
+        {"metric": "label_window_min_observations", "value": 18.0},
+        {"metric": "label_definition_ispu_min", "value": ISPU_TIDAK_SEHAT_MIN},
         {"metric": "hour_transitions", "value": transitions},
         {"metric": "gap_exact_1h", "value": exact_one_hour},
         {"metric": "gap_exact_1h_pct", "value": pct(exact_one_hour, transitions)},
@@ -321,13 +388,22 @@ def main():
         df_base = add_base_features(df_clean).cache()
         df_labeled = df_base.filter(
             F.col("pm25_lag1").isNotNull()
+            & F.col("status_at_t").isNotNull()
             & F.col("label").isNotNull()
             & F.col("is_unhealthy_t").isNotNull()
+            & F.col("is_moderate_epa_t").isNotNull()
+            & F.col("is_threshold_15_5_t").isNotNull()
+            & F.col("is_threshold_55_5_t").isNotNull()
         ).cache()
 
         total_clean = df_labeled.count()
         print(f"Jumlah baris bersih setelah pivot, cleaning, & labeling t+1: {total_clean}")
+        print("Distribusi label utama (ISPU >= 101 = Tidak Sehat):")
         df_labeled.groupBy("label").count().show()
+        print("Distribusi kategori ISPU pada waktu t:")
+        df_labeled.groupBy("ispu_category_t").count().orderBy("count", ascending=False).show()
+        print("Distribusi label pembanding (Moderate EPA / WHO):")
+        df_labeled.groupBy("label_moderate", "label_who").count().show()
 
         run_eda_queries(spark, df_labeled, eda_dir, local_eda_dir)
 

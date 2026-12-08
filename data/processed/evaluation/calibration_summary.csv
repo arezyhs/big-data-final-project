@@ -1,0 +1,3 @@
+model,brier_score,score_type,n
+LogisticRegression,0.014703,probability,32029
+RandomForest,0.012796,probability,32029

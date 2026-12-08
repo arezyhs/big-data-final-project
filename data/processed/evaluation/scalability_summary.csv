@@ -1,4 +1,4 @@
-scale_pct,rows,repeats,time_mean_s,time_std_s,time_min_s,accuracy,f1_score,throughput_rows_per_s
-25,41404,5,5.0972,1.236852,4.072,0.8932,0.891,8122.890999
-50,83073,5,3.9826,0.962017,3.248,0.8939,0.8922,20858.986592
-100,165667,5,7.0668,0.808133,6.263,0.8946,0.8929,23443.001075
+scale_pct,rows,repeats,time_mean_s,time_std_s,time_min_s,accuracy,f1_score,throughput_rows_per_s,label_definition,feature_signature
+25,41632,5,3.5248,0.375669,3.207,0.8946,0.8924,11811.166591,ISPU24h_min18_ISPU>=101,pm25;pm25_lag1;pm25_diff1;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos
+50,83043,5,2.5268,0.154391,2.363,0.8922,0.8903,32864.888396,ISPU24h_min18_ISPU>=101,pm25;pm25_lag1;pm25_diff1;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos
+100,165612,5,3.0912,0.443396,2.828,0.8942,0.8925,53575.310559,ISPU24h_min18_ISPU>=101,pm25;pm25_lag1;pm25_diff1;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos

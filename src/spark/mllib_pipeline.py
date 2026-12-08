@@ -1,4 +1,4 @@
-"""Spark MLlib Pipeline: VectorAssembler, StandardScaler, LinearSVC, & Uji Skalabilitas."""
+"""Pipeline klasifikasi kualitas udara menggunakan Spark MLlib LinearSVC."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from src.spark.utils import create_spark_session
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Pelatihan & uji skalabilitas LinearSVC (25%, 50%, 100%) di Spark MLlib."
+        description="Pelatihan LinearSVC Spark MLlib untuk klasifikasi kualitas udara t+1."
     )
     parser.add_argument(
         "--local",
@@ -51,7 +51,7 @@ def parse_args():
         nargs="+",
         type=float,
         default=[0.25, 0.50, 1.00],
-        help="Proporsi sampel uji skalabilitas (default: 0.25 0.50 1.00).",
+        help="Kompatibilitas konfigurasi lama; uji skala tidak berjalan pada alur utama.",
     )
     parser.add_argument(
         "--save-mongo",
@@ -61,25 +61,24 @@ def parse_args():
     parser.add_argument(
         "--compare",
         action="store_true",
-        help="Bandingkan LinearSVC dengan LogisticRegression, RandomForest, dan GBTClassifier.",
+        help="Latih LinearSVC dan simpan ringkasan model.",
     )
     parser.add_argument(
         "--skip-scalability",
         action="store_true",
-        help="Lewati uji skala 25/50/100%% (berguna saat hanya menjalankan --compare).",
+        help="Kompatibilitas opsi lama; alur utama tidak menjalankan uji skala.",
     )
     parser.add_argument(
         "--horizons",
         nargs="+",
         type=int,
         default=[],
-        help="Uji multi-horizon (jam ke depan), misal: --horizons 1 3 6 24",
+        help="Kompatibilitas CLI lama; alur utama hanya menerima horizon 1.",
     )
     parser.add_argument(
         "--allow-clean-fallback",
         action="store_true",
-        help="Izinkan multi-horizon memakai dataset bersih t+1 bila basis fitur tidak ada "
-        "(jumlah baris lebih kecil & tidak sebanding).",
+        help="Kompatibilitas opsi lama; analisis tambahan tidak berjalan pada alur utama.",
     )
     parser.add_argument(
         "--no-warmup",
@@ -121,23 +120,34 @@ def get_feature_quality(df_clean) -> tuple[list[str], list[dict]]:
     candidate_cols = TARGET_PARAMETERS + [
         "pm25_lag1",
         "pm25_diff1",
+        "pm25_lag24",
+        "pm25_roll3_mean",
+        "pm25_roll6_mean",
+        "pm25_roll24_mean",
+        "pm25_roll24_std",
+        "pm25_roll24_min",
+        "pm25_roll24_max",
         "hour_utc",
         "month_utc",
+        "hour_sin",
+        "hour_cos",
+        "month_sin",
+        "month_cos",
     ]
+    candidate_cols = [c for c in candidate_cols if c not in {"pm25_roll24_mean", "status_t", "status_at_t", "is_unhealthy_t"}]
     present_cols = [c for c in candidate_cols if c in df_clean.columns]
 
     stats = df_clean.agg(*[F.stddev(c).alias(c) for c in present_cols]).collect()[0]
-    observed_cols = [
-        f"{p}_observed" for p in TARGET_PARAMETERS if f"{p}_observed" in df_clean.columns
+    coverage_exprs = [
+        F.avg(F.col(c).isNotNull().cast("double")).alias(f"cov_{c}")
+        for c in present_cols
     ]
-    coverage = {}
-    if observed_cols:
-        coverage_row = df_clean.agg(
-            *[F.avg(c).alias(c) for c in observed_cols]
-        ).collect()[0]
-        coverage = {
-            p: float(coverage_row[f"{p}_observed"] or 0.0) for p in TARGET_PARAMETERS
-        }
+    coverage_exprs += [
+        F.avg(f"{p}_observed").alias(f"obs_{p}")
+        for p in TARGET_PARAMETERS
+        if f"{p}_observed" in df_clean.columns
+    ]
+    coverage_row = df_clean.agg(*coverage_exprs).collect()[0]
 
     active: list[str] = []
     quality_rows: list[dict] = []
@@ -158,9 +168,12 @@ def get_feature_quality(df_clean) -> tuple[list[str], list[dict]]:
         std_val = stats[col]
         std_float = float(std_val) if std_val is not None else 0.0
         is_pollutant = col in TARGET_PARAMETERS
-        cov = coverage.get(col, 1.0) if is_pollutant else 1.0
+        if is_pollutant:
+            cov = float(coverage_row[f"obs_{col}"] or 0.0)
+        else:
+            cov = float(coverage_row[f"cov_{col}"] or 0.0)
         has_variance = std_val is not None and std_float > 0.0
-        enough_coverage = (not is_pollutant) or cov >= MIN_OBSERVED_COVERAGE
+        enough_coverage = cov >= MIN_OBSERVED_COVERAGE
         selected = bool(has_variance and enough_coverage)
 
         if selected:
@@ -169,7 +182,7 @@ def get_feature_quality(df_clean) -> tuple[list[str], list[dict]]:
         elif not has_variance:
             reason = "std = 0 setelah imputasi"
         else:
-            reason = f"cakupan observasi {cov * 100:.2f}% < {MIN_OBSERVED_COVERAGE * 100:.0f}%"
+            reason = f"cakupan {cov * 100:.2f}% < {MIN_OBSERVED_COVERAGE * 100:.0f}%"
 
         quality_rows.append(
             {
@@ -199,8 +212,13 @@ def write_feature_quality(spark, quality_rows: list[dict], results_dir: str, loc
         ).csv(f"{results_dir}/feature_quality")
 
 
-def build_classifier(name: str):
-    """Factory classifier agar setiap pipeline memakai objek stage yang bersih."""
+def build_classifier(name: str, seed: int = 42):
+    """Factory classifier agar setiap pipeline memakai objek stage yang bersih.
+
+    ``seed`` hanya dipakai model stokastik (RandomForest & GBT) dan menjadi
+    parameter eksplisit agar uji stabilitas seed bisa dijalankan tanpa
+    menduplikasi definisi hyperparameter.
+    """
     if name == "LinearSVC":
         return LinearSVC(
             featuresCol="scaled_features", labelCol="label", maxIter=100, regParam=0.1
@@ -215,7 +233,7 @@ def build_classifier(name: str):
             labelCol="label",
             numTrees=50,
             maxDepth=8,
-            seed=42,
+            seed=seed,
         )
     if name == "GBTClassifier":
         return GBTClassifier(
@@ -223,12 +241,12 @@ def build_classifier(name: str):
             labelCol="label",
             maxIter=30,
             maxDepth=5,
-            seed=42,
+            seed=seed,
         )
     raise ValueError(f"Model tidak dikenal: {name}")
 
 
-def build_pipeline(model_name: str, feature_cols: list[str]) -> Pipeline:
+def build_pipeline(model_name: str, feature_cols: list[str], seed: int = 42) -> Pipeline:
     """Bangun pipeline VectorAssembler -> StandardScaler -> classifier."""
     assembler = VectorAssembler(
         inputCols=feature_cols, outputCol="raw_features", handleInvalid="skip"
@@ -236,7 +254,7 @@ def build_pipeline(model_name: str, feature_cols: list[str]) -> Pipeline:
     scaler = StandardScaler(
         inputCol="raw_features", outputCol="scaled_features", withMean=True, withStd=True
     )
-    return Pipeline(stages=[assembler, scaler, build_classifier(model_name)])
+    return Pipeline(stages=[assembler, scaler, build_classifier(model_name, seed=seed)])
 
 
 def time_based_split(df, train_ratio: float = 0.8, horizon_hours: int = 1):
@@ -312,7 +330,9 @@ def run_model_comparison(train_df, test_df, feature_cols: list[str]):
     train_rows = train_df.count()
     test_rows = test_df.count()
 
-    model_names = ["LinearSVC", "LogisticRegression", "RandomForest", "GBTClassifier"]
+    # Fokus proyek: satu algoritma sesuai topik kelompok; pembanding utama
+    # persistence dihitung terpisah pada skrip evaluasi.
+    model_names = ["LinearSVC"]
     results = []
     linear_predictions = None
     for name in model_names:
@@ -351,13 +371,17 @@ def run_multi_horizon(df_base, feature_cols: list[str], horizons: list[int]) -> 
     ``df_base`` adalah basis fitur pada seluruh baris bersih (belum difilter
     label t+1), sehingga label t+3/t+6/t+24 tidak bias oleh filter tersebut.
     """
+    if set(horizons) - {1}:
+        raise ValueError("Hanya horizon utama t+1 didukung pada alur proyek yang disederhanakan.")
     results = []
+    model_features = [f for f in feature_cols if f != "pm25_roll24_mean"]
     for h in sorted(horizons):
         df_h = (
             add_horizon_label(df_base, hours=h)
             .filter(
                 F.col("label").isNotNull()
                 & F.col("pm25_lag1").isNotNull()
+                & F.col("status_at_t").isNotNull()
                 & F.col("is_unhealthy_t").isNotNull()
             )
             .cache()
@@ -367,9 +391,9 @@ def run_multi_horizon(df_base, feature_cols: list[str], horizons: list[int]) -> 
         train_df = train_df.cache()
         test_df = test_df.cache()
 
-        for name in ["LinearSVC", "LogisticRegression", "RandomForest", "GBTClassifier"]:
+        for name in ["LinearSVC"]:
             print(f"\n--- Multi-Horizon t+{h} jam | Model: {name} ---")
-            pipeline = build_pipeline(name, feature_cols)
+            pipeline = build_pipeline(name, model_features)
             start_time = time.perf_counter()
             model = pipeline.fit(train_df)
             preds = model.transform(test_df).cache()
@@ -412,6 +436,7 @@ def main():
         print(f"Membaca dataset bersih dari: {input_path}")
         df_clean = spark.read.parquet(input_path).cache()
         feature_cols, quality_rows = get_feature_quality(df_clean)
+        feature_cols = [f for f in feature_cols if f != "pm25_roll24_mean"]
         print(f"Fitur aktif untuk model ({len(feature_cols)}): {feature_cols}")
         write_feature_quality(spark, quality_rows, results_dir, local_mode=args.local)
 
@@ -423,40 +448,21 @@ def main():
             warm_up(df_clean, feature_cols)
 
         train_full = test_full = None
-        if not args.skip_scalability or args.compare:
+        if args.compare:
             train_full, test_full = time_based_split(df_clean, train_ratio=0.8)
             train_full = train_full.cache()
             test_full = test_full.cache()
 
         experiment_rows = []
         last_predictions = None
-        if not args.skip_scalability:
-            for frac in sorted(args.fractions):
-                print(f"\n--- Menjalankan Uji Skalabilitas: {int(frac * 100)}% ---")
-                res, preds = run_experiment(train_full, test_full, feature_cols, frac)
-                if last_predictions is not None:
-                    last_predictions.unpersist()
-                last_predictions = preds
-                experiment_rows.append(res)
-                print(res)
-
-            df_summary = pd.DataFrame(experiment_rows)
-            print("\n=== RINGKASAN HASIL EKSPERIMEN SKALABILITAS ===")
-            print(df_summary.to_string(index=False))
-
-            os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
-            local_summary_path = os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv")
-            df_summary.to_csv(local_summary_path, index=False)
-            print(f"Ringkasan lokal tersimpan di: {local_summary_path}")
-
-            if not args.local:
-                spark.createDataFrame(experiment_rows).coalesce(1).write.mode("overwrite").option(
-                    "header", True
-                ).csv(f"{results_dir}/scalability_metrics")
+        # Uji skala historis dipertahankan sebagai fungsi eksperimental, tetapi
+        # sengaja tidak dijalankan oleh jalur replikasi penelitian.
 
         if args.compare:
             comp_rows, comp_preds = run_model_comparison(train_full, test_full, feature_cols)
             df_comp = pd.DataFrame(comp_rows)
+            df_comp["label_definition"] = "ISPU24h_min18_ISPU>=101"
+            df_comp["feature_signature"] = ";".join(feature_cols)
             print("\n=== RINGKASAN PERBANDINGAN ALGORITMA (SPARK MLLIB) ===")
             print(df_comp.to_string(index=False))
 
@@ -475,36 +481,8 @@ def main():
             elif comp_preds is not None:
                 comp_preds.unpersist()
 
-        if args.horizons:
-            print(f"Membaca basis fitur multi-horizon dari: {base_path}")
-            try:
-                df_base = spark.read.parquet(base_path).cache()
-                print(f"Jumlah baris basis fitur (sebelum filter label t+1): {df_base.count()}")
-            except Exception as exc:  # pragma: no cover - fallback operasional
-                msg = (
-                    f"basis fitur {base_path} tidak dapat dibaca ({type(exc).__name__}: {exc}). "
-                    "Jalankan ulang src/spark/preprocessing_eda.py untuk membuatnya."
-                )
-                if not args.allow_clean_fallback:
-                    raise SystemExit(
-                        f"ERROR: {msg} Atau tambahkan --allow-clean-fallback (hasil tidak sebanding)."
-                    )
-                print(f"PERINGATAN: {msg} Multi-horizon memakai dataset bersih t+1 (jumlah baris lebih kecil).")
-                df_base = df_clean
-            h_rows = run_multi_horizon(df_base, feature_cols, args.horizons)
-            df_h = pd.DataFrame(h_rows)
-            print("\n=== RINGKASAN UJI MULTI-HORIZON (t+h JAM) ===")
-            print(df_h.to_string(index=False))
-
-            os.makedirs(LOCAL_PROCESSED_DIR, exist_ok=True)
-            local_h_path = os.path.join(LOCAL_PROCESSED_DIR, "horizon_metrics.csv")
-            df_h.to_csv(local_h_path, index=False)
-            print(f"Hasil multi-horizon tersimpan di: {local_h_path}")
-
-            if not args.local:
-                spark.createDataFrame(h_rows).coalesce(1).write.mode("overwrite").option(
-                    "header", True
-                ).csv(f"{results_dir}/horizon_metrics")
+        if args.horizons and set(args.horizons) != {1}:
+            raise SystemExit("Horizon tambahan dihapus dari alur utama; evaluasi utama dijalankan di evaluate_models.py.")
 
         if args.save_mongo and last_predictions is not None:
             from src.storage.mongo_sink import read_sample_predictions, save_predictions_to_mongo
@@ -516,7 +494,13 @@ def main():
                     "location_name": r["location_name"],
                     "label_actual": int(r["label"]),
                     "label_predicted": int(r["prediction"]),
-                    "kategori_prediksi": "Tidak Sehat" if int(r["prediction"]) == 1 else "Baik",
+                    # Label biner memakai ISPU: 0 = Baik/Sedang (ISPU <= 100),
+                    # 1 = Tidak Sehat atau lebih buruk (ISPU >= 101).
+                    "kategori_prediksi": (
+                        "Tidak Sehat (ISPU >= 101)"
+                        if int(r["prediction"]) == 1
+                        else "Baik/Sedang (ISPU <= 100)"
+                    ),
                     "model": "LinearSVC",
                     "sumber": "Spark MLlib",
                 }

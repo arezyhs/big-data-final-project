@@ -1,0 +1,9 @@
+feature_set,jenis,n_features,features,tn,fp,fn,tp,accuracy,precision_weighted,f1_weighted,f1_macro,precision_tidak_sehat,recall_tidak_sehat,f1_tidak_sehat,specificity_baik,roc_auc,delta_accuracy_vs_persistence
+Persistence (tanpa model),baseline,0,status_at_t,30337,47,45,1600,0.997128,0.997129,0.997128,0.98527,0.971463,0.972644,0.972053,0.998453,0.985549,0.0
+ML: PM2.5 saja,model,1,pm25,30372,12,1617,28,0.94914,0.93664,0.925571,0.503559,0.7,0.017021,0.033234,0.999605,0.937398,-0.047988
++ lag1,model,2,pm25;pm25_lag1,30357,27,1523,122,0.951606,0.945374,0.93201,0.555557,0.818792,0.074164,0.136009,0.999111,0.944461,-0.045521
++ diff1,model,3,pm25;pm25_lag1;pm25_diff1,30359,25,1522,123,0.9517,0.946036,0.932117,0.556177,0.831081,0.074772,0.1372,0.999177,0.944448,-0.045428
++ waktu linear,model,5,pm25;pm25_lag1;pm25_diff1;hour_utc;month_utc,30357,27,1518,127,0.951762,0.945818,0.932351,0.558187,0.824675,0.077204,0.14119,0.999111,0.944124,-0.045365
++ waktu siklik,model,9,pm25;pm25_lag1;pm25_diff1;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos,30351,33,1524,121,0.951388,0.943638,0.931825,0.554755,0.785714,0.073556,0.134519,0.998914,0.947102,-0.04574
++ rolling & lag24,model,15,pm25;pm25_lag1;pm25_diff1;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max,30331,53,857,788,0.971588,0.970696,0.967179,0.809585,0.93698,0.479027,0.63395,0.998256,0.994194,-0.025539
+Full (fitur terpilih),model,15,pm25;pm25_lag1;pm25_diff1;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos,30331,53,857,788,0.971588,0.970696,0.967179,0.809585,0.93698,0.479027,0.63395,0.998256,0.994194,-0.025539

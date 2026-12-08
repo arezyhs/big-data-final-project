@@ -1,11 +1,21 @@
 feature,present,observed_coverage_pct,std_after_impute,selected,reason
-pm25,True,100.0,26.614495,True,ok
-pm10,True,0.41,1.755417,False,cakupan observasi 0.41% < 10%
+pm25,True,100.0,26.587191,True,ok
+pm10,True,0.36,1.70164,False,cakupan 0.36% < 10%
 no2,True,0.0,0.0,False,std = 0 setelah imputasi
 so2,True,0.0,0.0,False,std = 0 setelah imputasi
 co,True,0.0,0.0,False,std = 0 setelah imputasi
-o3,True,0.52,0.000813,False,cakupan observasi 0.52% < 10%
-pm25_lag1,True,100.0,26.657822,True,ok
-pm25_diff1,True,100.0,13.841358,True,ok
-hour_utc,True,100.0,6.919277,True,ok
-month_utc,True,100.0,2.802184,True,ok
+o3,True,0.52,0.000819,False,cakupan 0.52% < 10%
+pm25_lag1,True,100.0,26.588135,True,ok
+pm25_diff1,True,100.0,13.795795,True,ok
+pm25_lag24,True,100.0,26.500897,True,ok
+pm25_roll3_mean,True,100.0,25.000903,True,ok
+pm25_roll6_mean,True,100.0,23.566324,True,ok
+pm25_roll24_std,True,100.0,10.134735,True,ok
+pm25_roll24_min,True,100.0,13.314849,True,ok
+pm25_roll24_max,True,100.0,44.785422,True,ok
+hour_utc,True,100.0,6.934001,True,ok
+month_utc,True,100.0,2.783233,True,ok
+hour_sin,True,100.0,0.706969,True,ok
+hour_cos,True,100.0,0.707242,True,ok
+month_sin,True,100.0,0.659711,True,ok
+month_cos,True,100.0,0.568653,True,ok

@@ -1,5 +1,4 @@
-"""Evaluasi lanjutan model Spark MLlib: baseline, confusion matrix, AUC, feature importance,
-dan uji skalabilitas berulang.
+"""Evaluasi LinearSVC Spark MLlib melawan baseline persistence untuk ISPU t+1.
 
 Melengkapi src/spark/mllib_pipeline.py tanpa mengubahnya. Split waktu, pemilihan fitur
 (get_feature_quality), pipeline & hyperparameter (build_pipeline), warm-up, uji skala
@@ -9,7 +8,7 @@ pipeline utama agar angka bisa dibandingkan.
 Contoh pemakaian (di cluster Docker Kelompok 8):
     docker exec kelompok8-spark-master /opt/spark/bin/spark-submit \
         --master spark://kelompok8-spark-master:7077 \
-        /app/src/evaluation/evaluate_models.py --horizons 1 3 6 24 --scalability-repeats 5
+        /app/src/evaluation/evaluate_models.py --horizons 1
 
 Tanpa HDFS (membaca CSV bersih lokal):
     spark-submit src/evaluation/evaluate_models.py --local --input-csv data/processed/air_quality_clean.csv
@@ -53,11 +52,11 @@ from src.regions import assign_region
 from src.spark.utils import create_spark_session
 
 EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
-MODEL_NAMES = ["LinearSVC", "LogisticRegression", "RandomForest", "GBTClassifier"]
+MODEL_NAMES = ["LinearSVC"]
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Evaluasi lanjutan model Spark MLlib (Kelompok 8).")
+    parser = argparse.ArgumentParser(description="Evaluasi LinearSVC vs baseline persistence untuk ISPU t+1.")
     parser.add_argument("--local", action="store_true", help="Jalankan Spark lokal & simpan hasil hanya ke folder lokal.")
     parser.add_argument("--input", default=None, help="Override path Parquet bersih.")
     parser.add_argument("--input-csv", default=None, help="Baca CSV bersih (mis. data/processed/air_quality_clean.csv).")
@@ -73,12 +72,16 @@ def parse_args():
         help="Izinkan multi-horizon memakai dataset bersih t+1 bila basis fitur tidak ada "
         "(jumlah baris lebih kecil & TIDAK sebanding dengan horizon_metrics.csv).",
     )
-    parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Horizon prediksi (jam), default: 1.")
+    parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Hanya horizon t+1 didukung.")
     parser.add_argument("--skip-models", action="store_true", help="Lewati evaluasi model & baseline.")
     parser.add_argument("--scalability-repeats", type=int, default=0, help="Jumlah ulangan uji skala (0 = lewati).")
+    parser.add_argument("--skip-warmup", action="store_true", help="Lewati warm-up untuk menghemat waktu saat evaluasi tambahan.")
     parser.add_argument("--output-dir", default=EVAL_DIR, help="Folder output CSV lokal (default: data/processed/evaluation).")
     parser.add_argument("--fractions", nargs="+", type=float, default=[0.25, 0.50, 1.00])
-    return parser.parse_args()
+    args = parser.parse_args()
+    if set(args.horizons) != {1}:
+        parser.error("Alur evaluasi utama hanya mendukung --horizons 1")
+    return args
 
 
 def metrics_from_confusion(tn: int, fp: int, fn: int, tp: int) -> dict:
@@ -133,6 +136,7 @@ def make_horizon_df(df_clean, df_base, h: int):
     return add_horizon_label(df_base, hours=h).filter(
         F.col("label").isNotNull()
         & F.col("pm25_lag1").isNotNull()
+        & F.col("status_at_t").isNotNull()
         & F.col("is_unhealthy_t").isNotNull()
     )
 
@@ -186,10 +190,11 @@ def evaluate_by_region(preds) -> list[dict]:
 def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: list[int],
                          base_source: str = "basis fitur"):
     rows, importance_rows, region_rows = [], [], []
-    for h in sorted(horizons):
+    for h in [1]:
         df_h = make_horizon_df(df_clean, df_base, h).cache()
         train_df, test_df = time_based_split(df_h, train_ratio=0.8, horizon_hours=h)
         train_df, test_df = train_df.cache(), add_region(test_df).cache()
+        model_features = [f for f in feature_cols if f != "pm25_roll24_mean"]
         n_train, n_test = train_df.count(), test_df.count()
         common = {
             "horizon_hours": h,
@@ -202,22 +207,23 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
         }
 
         # Baseline 1 — Persistence: status jam depan = status jam sekarang (tanpa ML).
-        persist = test_df.withColumn("prediction", F.col("is_unhealthy_t").cast("double"))
+        persist = test_df.withColumn("prediction", F.col("status_at_t").cast("double"))
+        persist = persist.withColumn("score", F.col("is_unhealthy_t").cast("double"))
         rows.append({**common, "method": "Baseline: Persistence", "jenis": "baseline", "execution_time_s": 0.0,
                      **evaluate(persist, "prediction")})
         region_rows += [{"horizon_hours": h, "method": "Baseline: Persistence", **r}
                         for r in evaluate_by_region(persist)]
 
         # Baseline 2 — Mayoritas: selalu tebak kelas terbanyak di data latih.
-        majority = float(round(common["train_rasio_tidak_sehat"]))
-        major = test_df.withColumn("prediction", F.lit(majority))
+        majority = float(common["train_rasio_tidak_sehat"] >= 0.5)
+        major = test_df.withColumn("prediction", F.lit(majority)).withColumn("score", F.lit(majority))
         rows.append({**common, "method": "Baseline: Kelas Mayoritas", "jenis": "baseline", "execution_time_s": 0.0,
                      **evaluate(major, "prediction")})
 
         for name in MODEL_NAMES:
             print(f"--- Evaluasi t+{h} jam | {name} ---")
             start = time.perf_counter()
-            model = build_pipeline(name, feature_cols).fit(train_df)
+            model = build_pipeline(name, model_features).fit(train_df)
             preds = model.transform(test_df).cache()
             preds.count()
             elapsed = round(time.perf_counter() - start, 3)
@@ -249,6 +255,8 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
         df_region["delta_accuracy_vs_persistence"] = (
             df_region["accuracy"].values - base_r["accuracy"].reindex(key).values
         )
+    df_rows["label_definition"] = "ISPU24h_min18_ISPU>=101"
+    df_rows["feature_signature"] = ";".join(feature_cols)
     return df_rows, pd.DataFrame(importance_rows), df_region
 
 
@@ -284,6 +292,8 @@ def run_repeated_scalability(df_clean, feature_cols: list[str], fractions: list[
         .reset_index()
     )
     summary["throughput_rows_per_s"] = summary["rows"] / summary["time_mean_s"]
+    summary["label_definition"] = "ISPU24h_min18_ISPU>=101"
+    summary["feature_signature"] = ";".join(feature_cols)
     return df_runs, summary
 
 
@@ -346,17 +356,13 @@ def main():
     try:
         df_clean = load_clean(spark, args).cache()
         feature_cols, _ = get_feature_quality(df_clean)
+        feature_cols = [f for f in feature_cols if f != "pm25_roll24_mean"]
         print(f"Baris: {df_clean.count()} | Fitur aktif ({len(feature_cols)}): {feature_cols}")
 
         if not args.skip_models:
-            needs_base = any(h > 1 for h in args.horizons)
-            if needs_base:
-                df_base, base_source = load_base(spark, args, df_clean)
-                df_base = df_base.cache()
-            else:
-                df_base, base_source = df_clean, "dataset bersih t+1"
-            # Warm-up agar execution_time_s model pertama tidak memuat overhead startup JVM.
-            warm_up(df_clean, feature_cols)
+            df_base, base_source = df_clean, "dataset bersih t+1"
+            if not args.skip_warmup:
+                warm_up(df_clean, feature_cols)
             detailed, importance, by_region = run_model_evaluation(
                 df_clean, df_base, feature_cols, args.horizons, base_source
             )
@@ -369,11 +375,7 @@ def main():
             print(detailed[cols].round(4).to_string(index=False))
 
         if args.scalability_repeats > 0:
-            runs, summary = run_repeated_scalability(df_clean, feature_cols, args.fractions, args.scalability_repeats)
-            save(spark, runs, "scalability_runs", to_hdfs, args.output_dir)
-            save(spark, summary, "scalability_summary", to_hdfs, args.output_dir)
-            print("\n=== RINGKASAN SKALABILITAS BERULANG ===")
-            print(summary.round(3).to_string(index=False))
+            print("INFO: uji skalabilitas bukan bagian dari alur penelitian utama; lewati.")
     finally:
         spark.stop()
 

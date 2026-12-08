@@ -1,4 +1,4 @@
-"""Generator grafik publikasi (300 DPI PNG) dari hasil lokal pipeline Kelompok 8."""
+"""Generator grafik ringkas untuk analisis kualitas udara Kelompok 3."""
 
 from __future__ import annotations
 
@@ -67,8 +67,8 @@ def plot_raw_and_label_summary(out_dir: str) -> str:
     raw_counts = df_clean["label"].value_counts()
     label_counts = pd.Series(
         {
-            "Baik (0)": int(raw_counts.get(0.0, 0)),
-            "Tidak Sehat (1)": int(raw_counts.get(1.0, 0)),
+            "Baik/Sedang (0)": int(raw_counts.get(0.0, 0)),
+            "Tidak Sehat+ ISPU (1)": int(raw_counts.get(1.0, 0)),
         }
     )
     total_clean = int(label_counts.sum())
@@ -120,7 +120,7 @@ def plot_eda_spatial(out_dir: str) -> str:
     fig, ax = plt.subplots(figsize=(9.5, 5))
     bars = ax.barh(df_sp["location_name"], df_sp["avg_pm25"], color="#ef4444", alpha=0.88)
     ax.axvline(THRESHOLD_PM25, color="#1e293b", linestyle="--", linewidth=1.2,
-               label=f"Ambang Batas PM2.5 ({THRESHOLD_PM25} µg/m³)")
+               label=f"Acuan Moderate EPA PM2.5 ({THRESHOLD_PM25} µg/m³)")
     ax.set_title("Top 10 Stasiun dengan Rata-Rata PM2.5 Tertinggi (Spark SQL)", fontweight="bold")
     ax.set_xlabel("Rata-Rata Konsentrasi PM2.5 (µg/m³)")
     ax.set_xlim(0, df_sp["avg_pm25"].max() * 1.15)
@@ -168,52 +168,25 @@ def plot_eda_diurnal(out_dir: str) -> str:
     return out_path
 
 
-def plot_scalability(out_dir: str) -> str:
-    """Gambar 4: Uji Skalabilitas LinearSVC (25%, 50%, 100%) - Metrik vs Waktu Eksekusi.
-
-    Memakai rata-rata ± std dari uji berulang (scalability_summary.csv) bila tersedia,
-    sama dengan tabel di README; satu kali run (scalability_metrics.csv) sebagai cadangan.
-    """
-    summary_csv = os.path.join(EVAL_DIR, "scalability_summary.csv")
-    if os.path.exists(summary_csv):
-        df_sc = pd.read_csv(summary_csv).rename(columns={"time_mean_s": "execution_time_s"})
-        time_err = df_sc["time_std_s"].fillna(0.0)
-        repeats = int(df_sc["repeats"].iloc[0])
-        time_label = f"Waktu Eksekusi (s, rata-rata ± std, {repeats} ulangan)"
-    else:
-        df_sc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv"))
-        time_err = pd.Series(0.0, index=df_sc.index)
-        time_label = "Execution Time (s, 1 kali run)"
-
+def plot_scalability(out_dir: str) -> str | None:
+    """Skala single-node saja; hasil Spark lama tidak sebanding dan tidak diplot."""
+    path = os.path.join(EVAL_DIR, "single_node_scalability.csv")
+    if not os.path.exists(path):
+        return None
+    df_sc = pd.read_csv(path)
     fig, ax1 = plt.subplots(figsize=(8.5, 4.5))
-    x_labels = [f"{int(p)}%\n({int(r):,} baris)" for p, r in zip(df_sc["scale_pct"], df_sc["rows"])]
     x = range(len(df_sc))
-
-    l1 = ax1.plot(x, df_sc["accuracy"] * 100, marker="o", linewidth=2.2, color="#16a34a", label="Accuracy (%)")
-    l2 = ax1.plot(x, df_sc["f1_score"] * 100, marker="s", linewidth=2.2, color="#2563eb", label="F1-Score (%)")
-    ax1.set_ylabel("Skor Evaluasi (%)", fontweight="bold")
-    ax1.set_ylim(*score_ylim(pd.concat([df_sc["accuracy"], df_sc["f1_score"]]) * 100))
-    ax1.set_xticks(list(x))
-    ax1.set_xticklabels(x_labels)
-
+    labels = [f"{int(p)}%\n({int(n):,} baris)" for p, n in zip(df_sc["scale_pct"], df_sc["rows"])]
+    lines = ax1.plot(x, df_sc["accuracy"] * 100, marker="o", color="#16a34a", label="Accuracy (%)")
+    lines += ax1.plot(x, df_sc["f1_weighted"] * 100, marker="s", color="#2563eb", label="F1 weighted (%)")
+    ax1.set_xticks(list(x), labels)
+    ax1.set_ylim(*score_ylim(pd.concat([df_sc["accuracy"], df_sc["f1_weighted"]]) * 100))
+    ax1.set_ylabel("Skor (%)")
     ax2 = ax1.twinx()
-    bars = ax2.bar(x, df_sc["execution_time_s"], width=0.32, alpha=0.25, color="#f97316", label=time_label,
-                   yerr=time_err, capsize=4, error_kw={"ecolor": "#c2410c", "alpha": 0.6})
-    ax2.set_ylabel("Waktu Eksekusi (detik)", color="#c2410c", fontweight="bold")
-    top = (df_sc["execution_time_s"] + time_err).max()
-    ax2.set_ylim(0, top * 1.3)
-
-    # Label waktu di dasar batang agar tidak bertabrakan dengan garis skor.
-    for i, t in enumerate(df_sc["execution_time_s"]):
-        ax2.text(i, top * 0.03, f"{t:.2f}s", ha="center", va="bottom", fontsize=8.5, color="#c2410c",
-                 fontweight="bold")
-
-    lines = l1 + l2 + [bars]
-    labels = [l.get_label() for l in lines]
-    fig.legend(lines, labels, loc="lower center", ncol=3, fontsize=8, frameon=False,
-               bbox_to_anchor=(0.5, -0.06))
-    ax1.set_title("Uji Skalabilitas LinearSVC pada Spark MLlib (25%, 50%, 100%)", fontweight="bold")
-
+    bars = ax2.bar(x, df_sc["time_mean_s"], alpha=0.25, color="#f97316", yerr=df_sc["time_std_s"], capsize=4)
+    ax2.set_ylabel("Waktu fit + prediksi (detik; rata-rata ± SD)")
+    ax1.legend(lines + [bars], [line.get_label() for line in lines] + ["Runtime single-node"], loc="lower center", ncol=3)
+    ax1.set_title("LinearSVC scikit-learn: evaluasi pada tiga ukuran sampel", fontweight="bold")
     plt.tight_layout()
     out_path = os.path.join(out_dir, "fig4_scalability_linearsvc.png")
     plt.savefig(out_path, bbox_inches="tight")
@@ -222,49 +195,29 @@ def plot_scalability(out_dir: str) -> str:
 
 
 def plot_model_comparison(out_dir: str) -> str:
-    """Gambar 5: Perbandingan 4 Model Spark MLlib (Accuracy, F1-Score, Waktu Eksekusi)."""
-    df_mc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "model_comparison.csv"))
-
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.5))
-
-    # Subplot 1: Accuracy & F1-Score
-    x = range(len(df_mc))
-    w = 0.35
-    b1 = axes[0].bar([i - w / 2 for i in x], df_mc["accuracy"] * 100, width=w, color="#2563eb", label="Accuracy (%)")
-    b2 = axes[0].bar([i + w / 2 for i in x], df_mc["f1_score"] * 100, width=w, color="#14b8a6", label="F1-Score (%)")
-    axes[0].set_title("Perbandingan Performa Klasifikasi (100% Data)", fontweight="bold")
-    axes[0].set_ylabel("Skor (%)")
-    scores = pd.concat([df_mc["accuracy"], df_mc["f1_score"]]) * 100
-    persistence = None
+    """Grafik inti: baseline persistence dibanding LinearSVC pada t+1."""
     eval_csv = os.path.join(EVAL_DIR, "evaluation_detailed.csv")
-    if os.path.exists(eval_csv):
-        df_e = pd.read_csv(eval_csv)
-        base = df_e[(df_e["horizon_hours"] == 1) & (df_e["method"] == "Baseline: Persistence")]
-        if not base.empty:
-            persistence = float(base["accuracy"].iloc[0]) * 100
-            scores = pd.concat([scores, pd.Series([persistence])])
-    axes[0].set_ylim(*score_ylim(scores))
-    axes[0].set_xticks(list(x))
-    axes[0].set_xticklabels(df_mc["model"], rotation=15)
-    if persistence is not None:
-        axes[0].axhline(persistence, color="#f59e0b", linestyle="--", linewidth=1.3,
-                        label=f"Baseline persistence ({persistence:.2f})")
-    axes[0].legend(loc="lower right", fontsize=8)
-    for bar in list(b1) + list(b2):
-        h = bar.get_height()
-        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.15, f"{h:.2f}", ha="center", va="bottom", fontsize=8)
-
-    # Subplot 2: Execution Time
-    colors_t = ["#2563eb", "#16a34a", "#f59e0b", "#ef4444"]
-    b3 = axes[1].bar(df_mc["model"], df_mc["execution_time_s"], color=colors_t[: len(df_mc)])
-    axes[1].set_title("Perbandingan Waktu Eksekusi Training + Evaluasi", fontweight="bold")
-    axes[1].set_ylabel("Waktu (detik)")
-    axes[1].set_ylim(0, df_mc["execution_time_s"].max() * 1.18)
-    axes[1].tick_params(axis="x", rotation=15)
-    for bar in b3:
-        h = bar.get_height()
-        axes[1].text(bar.get_x() + bar.get_width() / 2, h + 0.3, f"{h:.2f}s", ha="center", va="bottom", fontsize=8.5)
-
+    if not os.path.exists(eval_csv):
+        return None
+    df = pd.read_csv(eval_csv)
+    df = df[(df["horizon_hours"] == 1) & df["method"].isin(["Baseline: Persistence", "LinearSVC"])].copy()
+    if df.empty:
+        return None
+    labels = ["Persistence", "LinearSVC"]
+    df["display"] = df["method"].replace({"Baseline: Persistence": "Persistence"})
+    df = df.set_index("display").reindex(labels).dropna(subset=["accuracy"])
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
+    for ax, metric, title in [
+        (axes[0], "accuracy", "Accuracy"),
+        (axes[1], "recall_tidak_sehat", "Recall kelas ISPU ≥101"),
+    ]:
+        bars = ax.bar(df.index, df[metric] * 100, color=["#f59e0b", "#2563eb"][:len(df)])
+        ax.set_title(title, fontweight="bold")
+        ax.set_ylim(0, 103)
+        ax.set_ylabel("Persen")
+        for bar in bars:
+            ax.text(bar.get_x() + bar.get_width()/2, bar.get_height()+1, f"{bar.get_height():.1f}%", ha="center")
+    fig.suptitle("Apakah LinearSVC mengungguli baseline persistence?", fontweight="bold")
     plt.tight_layout()
     out_path = os.path.join(out_dir, "fig5_model_comparison.png")
     plt.savefig(out_path, bbox_inches="tight")
@@ -308,6 +261,94 @@ def plot_multi_horizon(out_dir: str) -> str | None:
     return out_path
 
 
+def plot_ablation(out_dir: str) -> str | None:
+    """Ablasi fitur dan delta akurasi ML terhadap persistence."""
+    path = os.path.join(EVAL_DIR, "ablation.csv")
+    if not os.path.exists(path):
+        return None
+    df = pd.read_csv(path)
+    fig, ax = plt.subplots(figsize=(10, 5))
+    colors = ["#f59e0b" if x == "baseline" else "#2563eb" for x in df["jenis"]]
+    ax.barh(df["feature_set"], df["accuracy"] * 100, color=colors)
+    ax.set_xlabel("Accuracy (%)")
+    ax.set_title("Ablasi Fitur: Model dibanding Persistence", fontweight="bold")
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig7_ablation.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_bootstrap_ci(out_dir: str) -> str | None:
+    path = os.path.join(EVAL_DIR, "bootstrap_ci.csv")
+    if not os.path.exists(path):
+        return None
+    df = pd.read_csv(path)
+    if df.empty:
+        return None
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    y = range(len(df))
+    mid = df["accuracy"].to_numpy() * 100
+    lo = (df["accuracy"] - df["accuracy_ci_low"]).to_numpy() * 100
+    hi = (df["accuracy_ci_high"] - df["accuracy"]).to_numpy() * 100
+    ax.errorbar(mid, y, xerr=[lo, hi], fmt="o", capsize=4, color="#2563eb")
+    ax.set_yticks(list(y), df["model"])
+    ax.set_xlabel("Accuracy (%) dengan 95% moving-block CI")
+    ax.set_title("Ketidakpastian Evaluasi (blok temporal 24 observasi/lokasi)", fontweight="bold")
+    ax.grid(axis="x", linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig10_bootstrap_ci.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_calibration(out_dir: str) -> str | None:
+    """Reliability plot dari probability score; margin classifier bukan probabilitas."""
+    path = os.path.join(EVAL_DIR, "calibration.csv")
+    if not os.path.exists(path):
+        return None
+    df = pd.read_csv(path)
+    if df.empty:
+        return None
+    fig, ax = plt.subplots(figsize=(6, 6))
+    ax.plot([0, 1], [0, 1], linestyle="--", color="#64748b", label="Kalibrasi sempurna")
+    for model in sorted(df["model"].unique()):
+        sub = df[df["model"] == model]
+        ax.plot(sub["mean_pred"], sub["observed"], marker="o", linewidth=2, label=model)
+    ax.set(xlim=(0, 1), ylim=(0, 1), xlabel="Probabilitas rata-rata terprediksi", ylabel="Frekuensi positif teramati")
+    ax.set_title("Reliability Diagram", fontweight="bold")
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig9_calibration.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
+def plot_single_node_crossover(out_dir: str) -> str | None:
+    """Runtime single-node vs Spark: visualisasi observasi, tanpa klaim ekstrapolasi."""
+    path = os.path.join(EVAL_DIR, "single_node_scalability.csv")
+    if not os.path.exists(path) or "spark_time_mean_s" not in pd.read_csv(path).columns:
+        return None
+    df = pd.read_csv(path)
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    ax.plot(df["rows"], df["time_mean_s"], marker="o", linewidth=2, label="Single-node scikit-learn")
+    ax.plot(df["rows"], df["spark_time_mean_s"], marker="s", linewidth=2, label="Spark MLlib")
+    ax.set_xlabel("Jumlah baris")
+    ax.set_ylabel("Waktu fit + prediksi (detik)")
+    ax.set_title("Karakterisasi Runtime: Spark vs Single-node", fontweight="bold")
+    ax.legend()
+    ax.grid(True, linestyle="--", alpha=0.4)
+    plt.tight_layout()
+    out_path = os.path.join(out_dir, "fig8_runtime_crossover.png")
+    plt.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
+
 def main():
     os.makedirs(FIGURES_DIR, exist_ok=True)
     setup_style()
@@ -315,9 +356,7 @@ def main():
         plot_raw_and_label_summary(FIGURES_DIR),
         plot_eda_spatial(FIGURES_DIR),
         plot_eda_diurnal(FIGURES_DIR),
-        plot_scalability(FIGURES_DIR),
         plot_model_comparison(FIGURES_DIR),
-        plot_multi_horizon(FIGURES_DIR),
     ]
     for p in generated:
         if p:

@@ -44,10 +44,23 @@ HDFS_QUALITY_DIR = f"{HDFS_NAMENODE}{HDFS_BASE_PATH}/results/quality"
 # Mencegah fitur yang hampir seluruhnya hasil imputasi mendominasi model.
 MIN_OBSERVED_COVERAGE = 0.10
 
-# --- Ambang Batas Label Kualitas Udara (Mengacu ISPU KLHK / US EPA) ---
-# Kelas 0: Baik (memenuhi baku mutu), Kelas 1: Tidak Sehat (melebihi ambang batas)
-THRESHOLD_PM25 = 35.4   # ug/m3 (US EPA / ISPU sedang-tidak sehat boundary)
-THRESHOLD_PM10 = 50.0   # ug/m3 (ISPU Baik <= 50)
+# --- Label Kualitas Udara (ISPU KLHK, rata-rata 24 jam) ---
+# Label utama memakai kategori ISPU: kelas 1 = "Tidak Sehat" (ISPU >= 101).
+# Ambang ini setara PM2.5 >= 55,5 ug/m3 dan/atau PM10 >= 151 ug/m3.
+ISPU_TIDAK_SEHAT_MIN = 101.0
+ISPU_SEDANG_MIN = 51.0
+
+# Ambang pembanding untuk analisis sensitivitas (bukan label utama):
+# - Moderate US EPA: PM2.5 > 35,4 ug/m3 (sering dipakai sebagai early warning)
+# - WHO 24h: PM2.5 > 15 ug/m3
+THRESHOLD_PM25 = 35.4   # ug/m3 (batas atas Moderate US EPA)
+THRESHOLD_PM10 = 50.0   # ug/m3 (batas atas Baik ISPU)
+WHO_PM25_24H = 15.0     # ug/m3 (pedoman WHO 24 jam)
+SENSITIVITY_PM25_15_5 = 15.5  # breakpoint ISPU pertama, ug/m3
+SENSITIVITY_PM25_55_5 = 55.5  # sekitar awal kategori Tidak Sehat, ug/m3
+
+# Imputasi median hanya dari periode latih agar tidak memakai statistik periode uji.
+IMPUTE_SCOPE = os.getenv("IMPUTE_SCOPE", "train")
 
 # --- MongoDB (Opsional) ---
 # Default untuk skrip yang berjalan di host (mis. dashboard): docker-compose memetakan

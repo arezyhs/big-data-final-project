@@ -1,0 +1,5 @@
+horizon_hours,model,n,b_model_right_persist_wrong,c_model_wrong_persist_right,mcnemar_chi2,discordant_odds_ratio,p_value,p_value_holm,significant_0_05,accuracy_model,accuracy_persistence,delta_accuracy,significant_holm_0_05
+1,LinearSVC,32029,48,866,730.294311,0.055972,0.0,0.0,True,0.971588,0.997128,-0.025539,True
+1,LogisticRegression,32029,48,655,522.384068,0.073989,0.0,0.0,True,0.978176,0.997128,-0.018952,True
+1,RandomForest,32029,45,452,331.661972,0.100552,0.0,0.0,True,0.98442,0.997128,-0.012707,True
+1,GBTClassifier,32029,46,463,339.992141,0.100324,0.0,0.0,True,0.984108,0.997128,-0.013019,True
