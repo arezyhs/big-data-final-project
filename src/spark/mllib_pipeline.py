@@ -234,11 +234,17 @@ def build_pipeline(model_name: str, feature_cols: list[str]) -> Pipeline:
     return Pipeline(stages=[assembler, scaler, build_classifier(model_name)])
 
 
-def time_based_split(df, train_ratio: float = 0.8):
-    """Bagi data secara kronologis berdasarkan timestamp (mencegah kebocoran masa depan)."""
+def time_based_split(df, train_ratio: float = 0.8, horizon_hours: int = 1):
+    """Bagi data secara kronologis berdasarkan timestamp (mencegah kebocoran masa depan).
+
+    Label baris pada jam t berasal dari jam t+h. Baris latih dalam h jam terakhir
+    sebelum cutoff akan berlabel status di periode uji, jadi baris itu dibuang
+    (embargo h jam) agar tidak ada informasi periode uji yang masuk ke data latih.
+    """
     df_ts = df.withColumn("_ts_epoch", F.unix_timestamp("timestamp"))
     cutoff = df_ts.approxQuantile("_ts_epoch", [train_ratio], 0.001)[0]
-    train_df = df_ts.filter(F.col("_ts_epoch") <= cutoff).drop("_ts_epoch")
+    train_end = cutoff - horizon_hours * 3600
+    train_df = df_ts.filter(F.col("_ts_epoch") <= train_end).drop("_ts_epoch")
     test_df = df_ts.filter(F.col("_ts_epoch") > cutoff).drop("_ts_epoch")
     return train_df, test_df
 
@@ -350,7 +356,7 @@ def run_multi_horizon(df_base, feature_cols: list[str], horizons: list[int]) -> 
             .cache()
         )
         row_count = df_h.count()
-        train_df, test_df = time_based_split(df_h, train_ratio=0.8)
+        train_df, test_df = time_based_split(df_h, train_ratio=0.8, horizon_hours=h)
         train_df = train_df.cache()
         test_df = test_df.cache()
 
