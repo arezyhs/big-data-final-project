@@ -1,0 +1,77 @@
+{
+  "manifest_created_utc": "2026-12-08T17:48:32.898221+00:00",
+  "repository_revision": "e5cfdb0bc2c548039571e8075c319098eec8fc2e",
+  "source": {
+    "platform": "OpenAQ API v3",
+    "base_url": "https://api.openaq.org/v3",
+    "resource": "/v3/sensors/{sensor_id}/hours",
+    "resource_semantics": "Hourly mean values returned by OpenAQ.",
+    "country_filter": "ID",
+    "requested_datetime_from_utc": "2025-01-01T00:00:00Z",
+    "configured_datetime_to_utc": "2026-12-31T23:59:59Z",
+    "note": "Configured end date is not evidence that observations through that date were retrieved."
+  },
+  "snapshot_file": {
+    "path": "D:\\GitHub\\big-data-final-project\\data\\raw\\openaq_raw.csv",
+    "size_bytes": 12681286,
+    "sha256": "a669a9a3312922c2cbdfcacff99b4d71ccce74454e53deff50f92c90bfdc7411",
+    "row_count": 182546,
+    "location_count": 83,
+    "country_values": [
+      "ID"
+    ],
+    "observed_timestamp_min_utc": "2025-01-01T01:00:00+00:00",
+    "observed_timestamp_max_utc": "2026-12-02T07:00:00+00:00",
+    "invalid_timestamp_rows": 0,
+    "duplicate_location_timestamp_parameter_rows": 4,
+    "rows_by_parameter": {
+      "pm25": 175586,
+      "pm10": 6100,
+      "o3": 860
+    },
+    "units_by_parameter": {
+      "o3": [
+        {
+          "decoded_value_utf8_replace": "ppm",
+          "code_points": [
+            "U+0070",
+            "U+0070",
+            "U+006D"
+          ]
+        }
+      ],
+      "pm10": [
+        {
+          "decoded_value_utf8_replace": "µg/m³",
+          "code_points": [
+            "U+00B5",
+            "U+0067",
+            "U+002F",
+            "U+006D",
+            "U+00B3"
+          ]
+        }
+      ],
+      "pm25": [
+        {
+          "decoded_value_utf8_replace": "µg/m³",
+          "code_points": [
+            "U+00B5",
+            "U+0067",
+            "U+002F",
+            "U+006D",
+            "U+00B3"
+          ]
+        }
+      ]
+    },
+    "unit_encoding_note": "The CSV contains UTF-8 unit strings plus invalid byte sequences in other rows; UTF-8 replacement decoding was used for profiling. Verify source/API unit metadata and encoding before publication."
+  },
+  "reproducibility_gaps": {
+    "retrieval_completed_at_utc": null,
+    "sensor_provider_owner_instrument_metadata_in_csv": false,
+    "license_and_original_source_attribution_in_csv": false,
+    "calibration_and_measurement_uncertainty_in_csv": false,
+    "action_before_publication": "Resolve sensor/location metadata and each source license/attribution from OpenAQ; record retrieval time, API request parameters, and source attribution."
+  }
+}
