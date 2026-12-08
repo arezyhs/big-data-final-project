@@ -1,2 +1,0 @@
-model,train_rows,test_rows,execution_time_s,accuracy,precision,recall,f1_score,label_definition,feature_signature
-LinearSVC,128247,32029,5.466,0.9716,0.9707,0.9716,0.9672,ISPU24h_min18_ISPU>=101,pm25;pm25_lag1;pm25_diff1;pm25_lag24;pm25_roll3_mean;pm25_roll6_mean;pm25_roll24_std;pm25_roll24_min;pm25_roll24_max;hour_utc;month_utc;hour_sin;hour_cos;month_sin;month_cos

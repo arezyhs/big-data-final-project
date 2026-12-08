@@ -1,4 +1,4 @@
-"""Dashboard sederhana: kondisi data dan evaluasi model t+1."""
+"""Dashboard sederhana untuk eksplorasi kondisi data PM2.5."""
 from __future__ import annotations
 import os
 import sys
@@ -13,7 +13,6 @@ from src.config import LOCAL_PROCESSED_DIR
 from src.regions import assign_region, local_hour
 
 CLEAN = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.csv")
-EVAL = os.path.join(LOCAL_PROCESSED_DIR, "evaluation", "evaluation_detailed.csv")
 st.set_page_config(page_title="Kualitas Udara - Kelompok 3", layout="wide")
 
 @st.cache_data
@@ -47,23 +46,11 @@ def main():
     fig=go.Figure(go.Scatter(x=trend.hour_local,y=trend.pm25,mode="lines+markers",name="PM2.5"))
     fig.update_layout(xaxis_title="Jam lokal",yaxis_title="PM2.5 (ug/m3)",template="plotly_white")
     st.plotly_chart(fig,use_container_width=True)
-    st.subheader("Pertanyaan utama: apakah ML mengungguli persistence?")
-    if not os.path.exists(EVAL):
-        st.info("Jalankan src/evaluation/05_evaluate_models.py untuk membuat evaluasi klasifikasi terdahulu.")
-        return
-    res=pd.read_csv(EVAL)
-    res=res[res.horizon_hours==1].copy()
-    if res.empty:
-        st.warning("Hasil t+1 belum tersedia.")
-        return
-    columns=["method","accuracy","f1_weighted","precision_tidak_sehat","recall_tidak_sehat","pr_auc"]
-    table=res[columns].rename(columns={"method":"Metode","accuracy":"Accuracy","f1_weighted":"F1 weighted","precision_tidak_sehat":"Precision positif","recall_tidak_sehat":"Recall positif","pr_auc":"PR-AUC"})
-    st.dataframe(table.style.format({x:"{:.4f}" for x in table.columns[1:]}),hide_index=True,use_container_width=True)
-    baseline=res.loc[res.method=="Baseline: Persistence","accuracy"]
-    if not baseline.empty:
-        ml=res[res.jenis=="model"].accuracy.max()
-        st.warning(f"Persistence accuracy {baseline.iloc[0]:.4f}; accuracy ML tertinggi {ml:.4f}. Pada split ini ML tidak mengungguli baseline persistence.")
-    st.caption("Data uji didominasi kelas 0. Baca recall/PR-AUC kelas positif, bukan accuracy saja. Persistence meneruskan kelas ISPU saat t ke t+1.")
+    st.info(
+        "Dashboard ini digunakan untuk eksplorasi data PM2.5. Hasil utama penelitian "
+        "regression tersedia pada data/processed/pm25_regression_metrics.csv dan "
+        "didokumentasikan di README serta manuscript draft."
+    )
 
 if __name__ == "__main__":
     main()

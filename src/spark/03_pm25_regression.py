@@ -76,7 +76,10 @@ def score(predictions, prediction_col):
     return out
 
 
-def evaluate_split(train, test, split_name, horizon_hours, station_metric_rows=None):
+def evaluate_split(
+    train, test, split_name, horizon_hours,
+    station_metric_rows=None, station_day_metric_rows=None,
+):
     rows = []
     baseline = score(test.withColumn("prediction", F.col("persistence")), "prediction")
     diurnal_test = test.filter(
@@ -236,6 +239,41 @@ def evaluate_split(train, test, split_name, horizon_hours, station_metric_rows=N
                             and pd.notna(record["mae_diurnal"]) else None
                         ),
                     })
+            if station_day_metric_rows is not None:
+                daily = (
+                    predictions.withColumn("test_date", F.to_date("origin_time"))
+                    .groupBy("location_id", "test_date")
+                    .agg(
+                        F.count("target").alias("test_rows"),
+                        F.sum(F.abs(F.col("target") - F.col("prediction"))).alias("model_abs_error_sum"),
+                        F.sum(F.abs(F.col("target") - F.col("persistence"))).alias("persistence_abs_error_sum"),
+                        F.sum(F.when(
+                            (F.col("diurnal_observed") == 1) & F.col("diurnal_persistence").isNotNull(), 1
+                        ).otherwise(0)).alias("diurnal_test_rows"),
+                        F.sum(F.when(
+                            (F.col("diurnal_observed") == 1) & F.col("diurnal_persistence").isNotNull(),
+                            F.abs(F.col("target") - F.col("prediction")),
+                        ).otherwise(0.0)).alias("model_diurnal_abs_error_sum"),
+                        F.sum(F.when(
+                            (F.col("diurnal_observed") == 1) & F.col("diurnal_persistence").isNotNull(),
+                            F.abs(F.col("target") - F.col("diurnal_persistence")),
+                        ).otherwise(0.0)).alias("diurnal_abs_error_sum"),
+                    ).toPandas()
+                )
+                for record in daily.to_dict(orient="records"):
+                    station_day_metric_rows.append({
+                        "split": split_name,
+                        "horizon_hours": int(horizon_hours),
+                        "model": name,
+                        "location_id": int(record["location_id"]),
+                        "test_date": record["test_date"].isoformat(),
+                        "test_rows": int(record["test_rows"]),
+                        "model_abs_error_sum": float(record["model_abs_error_sum"]),
+                        "persistence_abs_error_sum": float(record["persistence_abs_error_sum"]),
+                        "diurnal_test_rows": int(record["diurnal_test_rows"]),
+                        "model_diurnal_abs_error_sum": float(record["model_diurnal_abs_error_sum"]),
+                        "diurnal_abs_error_sum": float(record["diurnal_abs_error_sum"]),
+                    })
         predictions.unpersist()
     return rows
 
@@ -271,22 +309,24 @@ def main():
         rows = []
         station_split_metadata = {}
         station_metric_rows = []
+        station_day_metric_rows = []
         for horizon in args.horizons:
             pairs = build_pairs(source, horizon_hours=horizon).withColumn(
                 "_origin_epoch", F.unix_timestamp("origin_time")
             ).cache()
-            cutoff_values = pairs.approxQuantile("_origin_epoch", [0.8], 0.001)
-            if not cutoff_values:
+            cutoff_values = pairs.approxQuantile("_origin_epoch", [0.6, 0.8], 0.001)
+            if len(cutoff_values) != 2:
                 print(f"Lewati horizon {horizon}: tidak ada pasangan pengamatan yang valid.")
                 pairs.unpersist()
                 continue
-            cutoff = cutoff_values[0]
+            temporal_mid_cutoff, cutoff = cutoff_values
             # Embargo the full forecast horizon at the temporal boundary so no
             # training target can reach into the test period.
             temporal_train = pairs.filter(F.col("_origin_epoch") <= F.lit(cutoff - horizon * 3600))
             temporal_test = pairs.filter(F.col("_origin_epoch") > F.lit(cutoff))
             rows.extend(evaluate_split(
-                temporal_train, temporal_test, "temporal_80_20", horizon, station_metric_rows
+                temporal_train, temporal_test, "temporal_80_20", horizon,
+                station_metric_rows, station_day_metric_rows,
             ))
             temporal_split_key = f"h{horizon}_temporal"
             station_split_metadata[temporal_split_key] = {
@@ -294,6 +334,31 @@ def main():
                 "train_rows": int(temporal_train.count()),
                 "test_rows": int(temporal_test.count()),
                 "test_station_ids": [int(r[0]) for r in temporal_test.select("location_id").distinct().collect()],
+            }
+
+            if temporal_mid_cutoff >= cutoff:
+                raise ValueError(
+                    f"Horizon {horizon}: temporal cutoffs 60th/80th percentile are not distinct."
+                )
+            temporal_mid_train = pairs.filter(
+                F.col("_origin_epoch") <= F.lit(temporal_mid_cutoff - horizon * 3600)
+            )
+            temporal_mid_test = pairs.filter(
+                (F.col("_origin_epoch") > F.lit(temporal_mid_cutoff))
+                & (F.col("_origin_epoch") <= F.lit(cutoff))
+            )
+            rows.extend(evaluate_split(
+                temporal_mid_train, temporal_mid_test, "temporal_60_20", horizon,
+                station_metric_rows, station_day_metric_rows,
+            ))
+            station_split_metadata[f"h{horizon}_temporal_60_20"] = {
+                "cutoff_utc_epoch": float(temporal_mid_cutoff),
+                "test_end_cutoff_utc_epoch": float(cutoff),
+                "train_rows": int(temporal_mid_train.count()),
+                "test_rows": int(temporal_mid_test.count()),
+                "test_station_ids": [
+                    int(r[0]) for r in temporal_mid_test.select("location_id").distinct().collect()
+                ],
             }
 
             if args.station_folds < 2:
@@ -330,7 +395,8 @@ def main():
                         f"Horizon {horizon}, fold {fold_index}: stasiun uji ditemukan di pelatihan."
                     )
                 rows.extend(evaluate_split(
-                    spatial_train, spatial_test, split_name, horizon, station_metric_rows
+                    spatial_train, spatial_test, split_name, horizon,
+                    station_metric_rows, station_day_metric_rows,
                 ))
                 effective_test_ids = [int(r[0]) for r in spatial_test.select("location_id").distinct().collect()]
                 covered_test_ids.update(effective_test_ids)
@@ -359,6 +425,8 @@ def main():
         results.to_csv(output, index=False)
         station_detail_output = os.path.join(args.results_dir, "pm25_regression_station_metrics.csv")
         pd.DataFrame(station_metric_rows).to_csv(station_detail_output, index=False)
+        station_day_output = os.path.join(args.results_dir, "pm25_regression_station_day_metrics.csv")
+        pd.DataFrame(station_day_metric_rows).to_csv(station_day_output, index=False)
         model_results = results[results["model"] != "Persistence"]
         seed_results = model_results[model_results["split"].str.startswith("unseen_stations_fold_")]
         diurnal_summary = (
@@ -402,7 +470,8 @@ def main():
                 "station_fold_count": args.station_folds,
                 "station_fold_assignment_seed": 42,
                 "station_splits": station_split_metadata,
-                "cutoff_rule": "80th percentile of valid forecast origins, recomputed per horizon",
+                "cutoff_rule": "60th and 80th percentiles of valid forecast origins, recomputed per horizon",
+                "temporal_robustness_rule": "train through 60th percentile with horizon embargo; test origins in (60th, 80th] percentile block",
                 "embargo_rule": "training origins end horizon_hours before the cutoff",
                 "horizons_hours": args.horizons,
             }, f, ensure_ascii=False, indent=2)
@@ -420,6 +489,7 @@ def main():
         print(diurnal_summary.to_string(index=False))
         print(f"Hasil tersimpan: {output}")
         print(f"Metrik per stasiun tersimpan: {station_detail_output}")
+        print(f"Metrik per stasiun-hari tersimpan: {station_day_output}")
         pairs.unpersist()
     finally:
         spark.stop()

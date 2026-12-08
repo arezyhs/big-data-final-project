@@ -1,3 +1,0 @@
-model,folds,accuracy_mean,accuracy_std,f1_mean,f1_std,recall_mean,recall_std,auc_mean,auc_std
-LinearSVC,3,0.964664,0.014987,0.963983,0.012944,0.741653,0.182285,0.989447,0.00443
-LogisticRegression,3,0.96769,0.018419,0.968105,0.016704,0.827375,0.127617,0.99061,0.003845

@@ -1,0 +1,5933 @@
+{
+  "metadata_retrieved_at_utc": "2026-12-08T20:33:20.408086+00:00",
+  "api_base_url": "https://api.openaq.org/v3",
+  "api_resource": "/v3/locations/{location_id}",
+  "queried_location_count": 83,
+  "successful_location_count": 83,
+  "failed_location_count": 0,
+  "provenance_warning": "These are current API metadata retrieved after the measurement snapshot. The raw CSV does not contain sensor_id, so current sensors are candidates only and cannot establish which sensor produced each historical row. Current licenses/attribution must be checked against source terms applicable at measurement/reuse time.",
+  "locations": [
+    {
+      "location_id": 8320,
+      "snapshot_location_names": [
+        "Jakarta South"
+      ],
+      "openaq_location_name": "Jakarta South",
+      "locality": "N/A",
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.236704,
+        "longitude": 106.793244
+      },
+      "is_monitor": true,
+      "is_mobile": false,
+      "provider": {
+        "id": 119,
+        "name": "AirNow"
+      },
+      "owner": {
+        "id": 4,
+        "name": "Unknown Governmental Organization"
+      },
+      "instruments": [
+        {
+          "id": 2,
+          "name": "Government Monitor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 33,
+          "name": "US Public Domain",
+          "attribution": {
+            "name": "Unknown Governmental Organization",
+            "url": null
+          },
+          "dateFrom": "2016-01-30",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2022-10-03T20:00:00Z",
+        "local": "2022-10-04T03:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-11-04T21:00:00Z",
+        "local": "2025-11-05T04:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 5809,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 5077558,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 8637,
+      "snapshot_location_names": [
+        "Jakarta Central"
+      ],
+      "openaq_location_name": "Jakarta Central",
+      "locality": "N/A",
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.182536,
+        "longitude": 106.834235
+      },
+      "is_monitor": true,
+      "is_mobile": false,
+      "provider": {
+        "id": 119,
+        "name": "AirNow"
+      },
+      "owner": {
+        "id": 4,
+        "name": "Unknown Governmental Organization"
+      },
+      "instruments": [
+        {
+          "id": 2,
+          "name": "Government Monitor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 33,
+          "name": "US Public Domain",
+          "attribution": {
+            "name": "Unknown Governmental Organization",
+            "url": null
+          },
+          "dateFrom": "2016-01-30",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2016-11-09T18:00:00Z",
+        "local": "2016-11-10T01:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-04-09T14:00:00Z",
+        "local": "2025-04-09T21:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "o3": {
+          "snapshot_rows": 860,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 2085314,
+              "sensor_name": "o3 ppm",
+              "parameter": {
+                "id": 10,
+                "name": "o3",
+                "units": "ppm",
+                "displayName": "O₃"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        },
+        "pm25": {
+          "snapshot_rows": 868,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 25072,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 1367443,
+      "snapshot_location_names": [
+        "Depok"
+      ],
+      "openaq_location_name": "Depok",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.409456,
+        "longitude": 106.856152
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 4975632,
+          "name": "AirGradient Open Air (O-1PP)"
+        },
+        {
+          "id": 4975632,
+          "name": "AirGradient Open Air (O-1PP)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2023-08-01T07:00:00Z",
+        "local": "2023-08-01T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm10": {
+          "snapshot_rows": 247,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 9870579,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        },
+        "pm25": {
+          "snapshot_rows": 8735,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 6658670,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            },
+            {
+              "sensor_id": 9870580,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 2,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 1563313,
+      "snapshot_location_names": [
+        "Qoryah Darussalam"
+      ],
+      "openaq_location_name": "Qoryah Darussalam",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.3612408,
+        "longitude": 106.8419476
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4,
+        "name": "Unknown Governmental Organization"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        },
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Governmental Organization",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2023-09-12T10:00:00Z",
+        "local": "2023-09-12T17:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-10-17T17:00:00Z",
+        "local": "2025-10-18T00:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm10": {
+          "snapshot_rows": 248,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 7977933,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            },
+            {
+              "sensor_id": 7971182,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 2,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        },
+        "pm25": {
+          "snapshot_rows": 6139,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 6939684,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 1894630,
+      "snapshot_location_names": [
+        "Jakarta"
+      ],
+      "openaq_location_name": "Jakarta",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -0.60841,
+        "longitude": 100.75508
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 166,
+        "name": "Clarity"
+      },
+      "owner": {
+        "id": 9,
+        "name": "Clarity"
+      },
+      "instruments": [
+        {
+          "id": 4,
+          "name": "Clarity Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 38,
+          "name": "CC0 1.0",
+          "attribution": {
+            "name": "Clarity",
+            "url": null
+          },
+          "dateFrom": "2021-10-20",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2023-11-28T16:55:24Z",
+        "local": "2023-11-28T23:55:24+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-08-31T19:58:46Z",
+        "local": "2026-09-01T02:58:46+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 5993,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 7466380,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 1894639,
+      "snapshot_location_names": [
+        "Jakarta"
+      ],
+      "openaq_location_name": "Jakarta",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.09657,
+        "longitude": 106.96135
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 166,
+        "name": "Clarity"
+      },
+      "owner": {
+        "id": 9,
+        "name": "Clarity"
+      },
+      "instruments": [
+        {
+          "id": 4,
+          "name": "Clarity Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 38,
+          "name": "CC0 1.0",
+          "attribution": {
+            "name": "Clarity",
+            "url": null
+          },
+          "dateFrom": "2021-10-20",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2024-01-25T08:36:19Z",
+        "local": "2024-01-25T15:36:19+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-08-31T11:24:13Z",
+        "local": "2026-08-31T18:24:13+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1057,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 7748548,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 3037147,
+      "snapshot_location_names": [
+        "Wedomartani"
+      ],
+      "openaq_location_name": "Wedomartani",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -7.744424,
+        "longitude": 110.417732
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2024-08-28T16:00:00Z",
+        "local": "2024-08-28T23:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-03-19T02:00:00Z",
+        "local": "2025-03-19T09:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm10": {
+          "snapshot_rows": 248,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 10417764,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        },
+        "pm25": {
+          "snapshot_rows": 1095,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 10417762,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 4047633,
+      "snapshot_location_names": [
+        "Yogyakarta"
+      ],
+      "openaq_location_name": "Yogyakarta",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -7.749114049950875,
+        "longitude": 110.3958113663938
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-04-14T07:00:00Z",
+        "local": "2025-04-14T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-05-12T02:00:00Z",
+        "local": "2025-05-12T09:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 649,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 12774449,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 4826556,
+      "snapshot_location_names": [
+        "Ubud"
+      ],
+      "openaq_location_name": "Ubud",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.53036,
+        "longitude": 115.26932
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 16862,
+        "name": "Rozendal"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Rozendal",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-06-22T11:00:00Z",
+        "local": "2025-06-22T19:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-10-03T12:00:00Z",
+        "local": "2026-10-03T20:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3923,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 13397855,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 5044494,
+      "snapshot_location_names": [
+        "Balangan"
+      ],
+      "openaq_location_name": "Balangan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.8071,
+        "longitude": 115.1408
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-07-12T04:00:00Z",
+        "local": "2025-07-12T12:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-08-06T05:00:00Z",
+        "local": "2025-08-06T13:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 591,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 13577847,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 5586536,
+      "snapshot_location_names": [
+        "USU"
+      ],
+      "openaq_location_name": "USU",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": 3.539102,
+        "longitude": 98.615361
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 7430878,
+        "name": "BLES"
+      },
+      "instruments": [
+        {
+          "id": 27,
+          "name": "AirGradient Open Air Max Generation 1 (O-M-1PPSTON-CE)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "BLES",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-10-10T09:00:00Z",
+        "local": "2025-10-10T16:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 4509,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14336462,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 5599584,
+      "snapshot_location_names": [
+        "Bogor Selatan"
+      ],
+      "openaq_location_name": "Bogor Selatan",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.62854,
+        "longitude": 106.795046
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-08-29T08:00:00Z",
+        "local": "2025-08-29T15:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-03-02T05:00:00Z",
+        "local": "2026-03-02T12:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 4386,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 13986083,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6051931,
+      "snapshot_location_names": [
+        "West Jakarta Mayor Office"
+      ],
+      "openaq_location_name": "West Jakarta Mayor Office",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.18588,
+        "longitude": 106.737892
+      },
+      "is_monitor": true,
+      "is_mobile": false,
+      "provider": {
+        "id": 12,
+        "name": "Clean Air Catalyst"
+      },
+      "owner": {
+        "id": 5248,
+        "name": "Clean Air Catalyst"
+      },
+      "instruments": [
+        {
+          "id": 18,
+          "name": "BAM 1022"
+        }
+      ],
+      "licenses": null,
+      "location_datetime_first": {
+        "utc": "2023-09-30T17:00:00Z",
+        "local": "2023-10-01T00:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-06-30T16:00:00Z",
+        "local": "2025-06-30T23:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3773,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14313799,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6051933,
+      "snapshot_location_names": [
+        "Rusunawa Marunda"
+      ],
+      "openaq_location_name": "Rusunawa Marunda",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.096695,
+        "longitude": 106.960983
+      },
+      "is_monitor": true,
+      "is_mobile": false,
+      "provider": {
+        "id": 12,
+        "name": "Clean Air Catalyst"
+      },
+      "owner": {
+        "id": 5248,
+        "name": "Clean Air Catalyst"
+      },
+      "instruments": [
+        {
+          "id": 18,
+          "name": "BAM 1022"
+        }
+      ],
+      "licenses": null,
+      "location_datetime_first": {
+        "utc": "2023-09-30T17:00:00Z",
+        "local": "2023-10-01T00:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-06-30T16:00:00Z",
+        "local": "2025-06-30T23:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3854,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14313805,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6095641,
+      "snapshot_location_names": [
+        "D'Mall Depok"
+      ],
+      "openaq_location_name": "D'Mall Depok",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.386761061456651,
+        "longitude": 106.82661840203917
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-10-14T23:00:00Z",
+        "local": "2025-10-15T06:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2025-11-22T14:00:00Z",
+        "local": "2025-11-22T21:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 721,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14378952,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6103913,
+      "snapshot_location_names": [
+        "SD Muhammadiyah 18 Palembang"
+      ],
+      "openaq_location_name": "SD Muhammadiyah 18 Palembang",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -2.9229891,
+        "longitude": 104.7128934
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 34155,
+        "name": "Kopernik"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Kopernik",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-10-22T07:00:00Z",
+        "local": "2025-10-22T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-09T04:00:00Z",
+        "local": "2026-09-09T11:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3619,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14439936,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6103954,
+      "snapshot_location_names": [
+        "SD Muhammadiyah 1 Palembang"
+      ],
+      "openaq_location_name": "SD Muhammadiyah 1 Palembang",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -2.9888432,
+        "longitude": 104.7485507
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 34155,
+        "name": "Kopernik"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Kopernik",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-10-22T08:00:00Z",
+        "local": "2025-10-22T15:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-09T04:00:00Z",
+        "local": "2026-09-09T11:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3781,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14440231,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6144741,
+      "snapshot_location_names": [
+        "STT Satyabhakti "
+      ],
+      "openaq_location_name": "STT Satyabhakti ",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -7.9185093,
+        "longitude": 112.651344
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136697,
+        "name": "STT Satyabhakti"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "STT Satyabhakti",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2025-11-27T16:00:00Z",
+        "local": "2025-11-27T23:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 8643,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 14739443,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6313205,
+      "snapshot_location_names": [
+        "SD Muhammadiyah 6/14 Palembang"
+      ],
+      "openaq_location_name": "SD Muhammadiyah 6/14 Palembang",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -2.9581344,
+        "longitude": 104.7367501
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 34155,
+        "name": "Kopernik"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Kopernik",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-04-19T03:00:00Z",
+        "local": "2026-04-19T10:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-10-24T06:00:00Z",
+        "local": "2026-10-24T13:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1006,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 15992900,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6315887,
+      "snapshot_location_names": [
+        "Свищов - СПГ Алеко Константинов"
+      ],
+      "openaq_location_name": "Свищов - СПГ Алеко Константинов",
+      "locality": null,
+      "timezone": "Europe/Sofia",
+      "coordinates": {
+        "latitude": 43.6137,
+        "longitude": 25.3595
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 222,
+        "name": "senstate"
+      },
+      "owner": {
+        "id": 10,
+        "name": "Senstate"
+      },
+      "instruments": [
+        {
+          "id": 6,
+          "name": "Senstate Sensor"
+        },
+        {
+          "id": 6,
+          "name": "Senstate Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Senstate",
+            "url": null
+          },
+          "dateFrom": "2022-02-20",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-04-21T11:28:00Z",
+        "local": "2026-04-21T14:28:00+03:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:13:00Z",
+        "local": "2026-12-08T22:13:00+02:00"
+      },
+      "snapshot_parameters": {
+        "pm10": {
+          "snapshot_rows": 5357,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16013292,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            },
+            {
+              "sensor_id": 16013519,
+              "sensor_name": "pm10 µg/m³",
+              "parameter": {
+                "id": 1,
+                "name": "pm10",
+                "units": "µg/m³",
+                "displayName": "PM10"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 2,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        },
+        "pm25": {
+          "snapshot_rows": 5356,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16013293,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            },
+            {
+              "sensor_id": 16013478,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 2,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6403967,
+      "snapshot_location_names": [
+        "Kuwum, Bali"
+      ],
+      "openaq_location_name": "Kuwum, Bali",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.661245,
+        "longitude": 115.16204
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-06-15T13:00:00Z",
+        "local": "2026-06-15T21:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 4058,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16625235,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6404859,
+      "snapshot_location_names": [
+        "Pejeng Kangin"
+      ],
+      "openaq_location_name": "Pejeng Kangin",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.492994479130525,
+        "longitude": 115.30036092298013
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 7430944,
+        "name": "Pejeng Kangin"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Pejeng Kangin",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-06-16T05:00:00Z",
+        "local": "2026-06-16T13:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3277,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16632095,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6413387,
+      "snapshot_location_names": [
+        "Tabanan"
+      ],
+      "openaq_location_name": "Tabanan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.59456160873381,
+        "longitude": 115.12636083931227
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4135700,
+        "name": "Air Gradient, Tabanan, Bali"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Air Gradient, Tabanan, Bali",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-06-22T04:00:00Z",
+        "local": "2026-06-22T12:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3698,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16694904,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6415107,
+      "snapshot_location_names": [
+        "zest ubud"
+      ],
+      "openaq_location_name": "zest ubud",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.50498,
+        "longitude": 115.25379
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136857,
+        "name": "zest ubud"
+      },
+      "instruments": [
+        {
+          "id": 23,
+          "name": "AirGradient Open Air (O-1PST-CE)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "zest ubud",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-06-23T09:00:00Z",
+        "local": "2026-06-23T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2375,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16707717,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6432409,
+      "snapshot_location_names": [
+        "Padang2 Uluwatu"
+      ],
+      "openaq_location_name": "Padang2 Uluwatu",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.811206,
+        "longitude": 115.102523
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136092,
+        "name": "Hanny"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Hanny",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-07-05T09:00:00Z",
+        "local": "2026-07-05T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 3587,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16835170,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6445223,
+      "snapshot_location_names": [
+        "SD Muhammadiyah 6/14 Palembang"
+      ],
+      "openaq_location_name": "SD Muhammadiyah 6/14 Palembang",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -2.9581344,
+        "longitude": 104.7367501
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-07-14T23:00:00Z",
+        "local": "2026-07-15T06:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-09T04:00:00Z",
+        "local": "2026-09-09T11:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1282,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 16928278,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6455006,
+      "snapshot_location_names": [
+        "BMKG 1"
+      ],
+      "openaq_location_name": "BMKG 1",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.1557694,
+        "longitude": 106.8423941
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-07-22T04:00:00Z",
+        "local": "2026-07-22T11:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-10-07T05:00:00Z",
+        "local": "2026-10-07T12:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1271,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17000275,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6464186,
+      "snapshot_location_names": [
+        "Pantai Nyanyi"
+      ],
+      "openaq_location_name": "Pantai Nyanyi",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.6158136,
+        "longitude": 115.1116163
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136423,
+        "name": "Nyanyi Common"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Nyanyi Common",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-07-28T13:00:00Z",
+        "local": "2026-07-28T21:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2892,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17066585,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6488423,
+      "snapshot_location_names": [
+        "Raya Pererenan dan Tumbakbayuh"
+      ],
+      "openaq_location_name": "Raya Pererenan dan Tumbakbayuh",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.6322931,
+        "longitude": 115.1335655
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-14T12:00:00Z",
+        "local": "2026-08-14T20:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-28T00:00:00Z",
+        "local": "2026-11-28T08:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2366,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17244026,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6489590,
+      "snapshot_location_names": [
+        "Gg Drupadi"
+      ],
+      "openaq_location_name": "Gg Drupadi",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.574738,
+        "longitude": 115.214613
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-15T03:00:00Z",
+        "local": "2026-08-15T11:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2467,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17252598,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6491121,
+      "snapshot_location_names": [
+        "Bindu Ricefields"
+      ],
+      "openaq_location_name": "Bindu Ricefields",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.532428350421988,
+        "longitude": 115.23403561026724
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136660,
+        "name": "Smoky McCough"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Smoky McCough",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-16T09:00:00Z",
+        "local": "2026-08-16T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2489,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17265641,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6494236,
+      "snapshot_location_names": [
+        "Bali - Canggu - Padang Linjong"
+      ],
+      "openaq_location_name": "Bali - Canggu - Padang Linjong",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.639718800071547,
+        "longitude": 115.13980229563802
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-18T04:00:00Z",
+        "local": "2026-08-18T12:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-10-25T21:00:00Z",
+        "local": "2026-10-26T05:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1208,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17286751,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6494341,
+      "snapshot_location_names": [
+        "Shiva Industries"
+      ],
+      "openaq_location_name": "Shiva Industries",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.6418293,
+        "longitude": 115.1994208
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136639,
+        "name": "Shiva"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Shiva",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-18T06:00:00Z",
+        "local": "2026-08-18T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1985,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17287510,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6496045,
+      "snapshot_location_names": [
+        "Sibang Kaja - Sogil Brew"
+      ],
+      "openaq_location_name": "Sibang Kaja - Sogil Brew",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5677498,
+        "longitude": 115.2126491
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-19T06:00:00Z",
+        "local": "2026-08-19T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2388,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17299934,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6496046,
+      "snapshot_location_names": [
+        "Pererenan"
+      ],
+      "openaq_location_name": "Pererenan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.64472227054609,
+        "longitude": 115.1254933477104
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-19T06:00:00Z",
+        "local": "2026-08-19T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-08-19T09:00:00Z",
+        "local": "2026-08-19T17:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 4,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17299939,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6496264,
+      "snapshot_location_names": [
+        "Nyambu"
+      ],
+      "openaq_location_name": "Nyambu",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.583793,
+        "longitude": 115.13047
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136753,
+        "name": "Tobias"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Tobias",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-19T09:00:00Z",
+        "local": "2026-08-19T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2517,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17301510,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6498140,
+      "snapshot_location_names": [
+        "Sibang22"
+      ],
+      "openaq_location_name": "Sibang22",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.57065776243817,
+        "longitude": 115.21116301576197
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-20T13:00:00Z",
+        "local": "2026-08-20T21:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2169,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17315229,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6499122,
+      "snapshot_location_names": [
+        "Monitor Kdg Village"
+      ],
+      "openaq_location_name": "Monitor Kdg Village",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.604,
+        "longitude": 115.09066
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136363,
+        "name": "Monitor KDG"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Monitor KDG",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-21T03:00:00Z",
+        "local": "2026-08-21T11:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2109,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17322426,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6506349,
+      "snapshot_location_names": [
+        "Villa Malaikat"
+      ],
+      "openaq_location_name": "Villa Malaikat",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.534967846418004,
+        "longitude": 115.27814260806699
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136844,
+        "name": "Yahya Dass"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Yahya Dass",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-25T10:00:00Z",
+        "local": "2026-08-25T18:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2365,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17375530,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6512368,
+      "snapshot_location_names": [
+        "Kerambitan Tabanan"
+      ],
+      "openaq_location_name": "Kerambitan Tabanan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5453,
+        "longitude": 115.10704
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136225,
+        "name": "Kerambitan Tabanan Bali"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Kerambitan Tabanan Bali",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-08-29T01:00:00Z",
+        "local": "2026-08-29T09:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2287,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17419702,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6521504,
+      "snapshot_location_names": [
+        "Jl Cempaka, Ubud"
+      ],
+      "openaq_location_name": "Jl Cempaka, Ubud",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.53992,
+        "longitude": 115.26745
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-03T12:00:00Z",
+        "local": "2026-09-03T20:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1903,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17487017,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6522475,
+      "snapshot_location_names": [
+        "Subak Uma Lambing"
+      ],
+      "openaq_location_name": "Subak Uma Lambing",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.55929,
+        "longitude": 115.22366
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 23,
+          "name": "AirGradient Open Air (O-1PST-CE)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-04T02:00:00Z",
+        "local": "2026-09-04T10:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2125,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17494446,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6522742,
+      "snapshot_location_names": [
+        "Fuego Pererenan"
+      ],
+      "openaq_location_name": "Fuego Pererenan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.648348545374589,
+        "longitude": 115.1295409108198
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136036,
+        "name": "Fuego Pererenan"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Fuego Pererenan",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-04T04:00:00Z",
+        "local": "2026-09-04T12:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2124,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17496010,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6523221,
+      "snapshot_location_names": [
+        "Villa Aliana, Umalas"
+      ],
+      "openaq_location_name": "Villa Aliana, Umalas",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.656963703639029,
+        "longitude": 115.15572616524557
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136801,
+        "name": "Villa Aliana"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Villa Aliana",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-04T12:00:00Z",
+        "local": "2026-09-04T20:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2112,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17499504,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6526524,
+      "snapshot_location_names": [
+        "6september"
+      ],
+      "openaq_location_name": "6september",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -5.357914995,
+        "longitude": 105.314681903
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 200,
+        "name": "HabitatMap"
+      },
+      "owner": {
+        "id": 11,
+        "name": "HabitatMap"
+      },
+      "instruments": [
+        {
+          "id": 5,
+          "name": "HabitatMap Sensor"
+        }
+      ],
+      "licenses": null,
+      "location_datetime_first": {
+        "utc": "2026-09-06T12:15:56Z",
+        "local": "2026-09-06T19:15:56+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-06T12:37:51Z",
+        "local": "2026-09-06T19:37:51+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17523789,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6527233,
+      "snapshot_location_names": [
+        "7 sept 26 outdoor"
+      ],
+      "openaq_location_name": "7 sept 26 outdoor",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -5.389927654,
+        "longitude": 105.310801081
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 200,
+        "name": "HabitatMap"
+      },
+      "owner": {
+        "id": 11,
+        "name": "HabitatMap"
+      },
+      "instruments": [
+        {
+          "id": 5,
+          "name": "HabitatMap Sensor"
+        }
+      ],
+      "licenses": null,
+      "location_datetime_first": {
+        "utc": "2026-09-07T16:51:37Z",
+        "local": "2026-09-07T23:51:37+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-10T06:42:22Z",
+        "local": "2026-09-10T13:42:22+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 13,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17539519,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6527992,
+      "snapshot_location_names": [
+        "Community park"
+      ],
+      "openaq_location_name": "Community park",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.62132,
+        "longitude": 115.14776
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136166,
+        "name": "JB"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "JB",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-07T09:00:00Z",
+        "local": "2026-09-07T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-25T07:00:00Z",
+        "local": "2026-11-25T15:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1863,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17534619,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6529420,
+      "snapshot_location_names": [
+        "Yeh Gangga"
+      ],
+      "openaq_location_name": "Yeh Gangga",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.58191,
+        "longitude": 115.07198
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136848,
+        "name": "Yeh Gangga"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Yeh Gangga",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-08T06:00:00Z",
+        "local": "2026-09-08T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2039,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17545096,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6529526,
+      "snapshot_location_names": [
+        "Tibubeneng — Jl. Batan Celagi"
+      ],
+      "openaq_location_name": "Tibubeneng — Jl. Batan Celagi",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.6308,
+        "longitude": 115.15892
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4135658,
+        "name": "Snehan Kekre"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Snehan Kekre",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-08T08:00:00Z",
+        "local": "2026-09-08T16:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 2033,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17545845,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6529627,
+      "snapshot_location_names": [
+        "Segara Ayu Denpasar"
+      ],
+      "openaq_location_name": "Segara Ayu Denpasar",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.68279,
+        "longitude": 115.26208
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136623,
+        "name": "Segara Air Gradient"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Segara Air Gradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-08T10:00:00Z",
+        "local": "2026-09-08T18:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1720,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17546934,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6530859,
+      "snapshot_location_names": [
+        "Kaba Kaba North"
+      ],
+      "openaq_location_name": "Kaba Kaba North",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.58406,
+        "longitude": 115.14273
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136555,
+        "name": "Rob"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Rob",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-09T03:00:00Z",
+        "local": "2026-09-09T11:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1994,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17555521,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6532615,
+      "snapshot_location_names": [
+        "Cemagi "
+      ],
+      "openaq_location_name": "Cemagi ",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.63723,
+        "longitude": 115.10538
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4135796,
+        "name": "Bloom"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Bloom",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-10T04:00:00Z",
+        "local": "2026-09-10T12:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1949,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17568429,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6532929,
+      "snapshot_location_names": [
+        "Umah Gudang sensor"
+      ],
+      "openaq_location_name": "Umah Gudang sensor",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.52060412182271,
+        "longitude": 115.23485645816557
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-10T10:00:00Z",
+        "local": "2026-09-10T18:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-09-16T07:00:00Z",
+        "local": "2026-09-16T15:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 111,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17571520,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6534937,
+      "snapshot_location_names": [
+        "Grow in Kedungu"
+      ],
+      "openaq_location_name": "Grow in Kedungu",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5975721,
+        "longitude": 115.0938161
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136082,
+        "name": "Grow in Kedungu"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Grow in Kedungu",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-11T10:00:00Z",
+        "local": "2026-09-11T18:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1965,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17585398,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6536246,
+      "snapshot_location_names": [
+        "Cactus House"
+      ],
+      "openaq_location_name": "Cactus House",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.70913,
+        "longitude": 115.24927
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4135834,
+        "name": "Cactus House"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Cactus House",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-12T05:00:00Z",
+        "local": "2026-09-12T13:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1944,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17595037,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6539064,
+      "snapshot_location_names": [
+        "Gg Sungai Kerobokan"
+      ],
+      "openaq_location_name": "Gg Sungai Kerobokan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.65557,
+        "longitude": 115.16426
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-14T00:00:00Z",
+        "local": "2026-09-14T08:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-10-15T08:00:00Z",
+        "local": "2026-10-15T16:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 382,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17616167,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6539694,
+      "snapshot_location_names": [
+        "Griya Tugu Asri"
+      ],
+      "openaq_location_name": "Griya Tugu Asri",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.36319,
+        "longitude": 106.84176
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136083,
+        "name": "GTA"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "GTA",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-14T07:00:00Z",
+        "local": "2026-09-14T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1819,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17620437,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6548499,
+      "snapshot_location_names": [
+        "Pejaten Bedha"
+      ],
+      "openaq_location_name": "Pejaten Bedha",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5756,
+        "longitude": 115.09453
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136286,
+        "name": "Made"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Made",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-19T13:00:00Z",
+        "local": "2026-09-19T21:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1760,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17685073,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6549689,
+      "snapshot_location_names": [
+        "Kulat Black Palms"
+      ],
+      "openaq_location_name": "Kulat Black Palms",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.82654,
+        "longitude": 115.09817
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136745,
+        "name": "Tim M"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Tim M",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-20T06:00:00Z",
+        "local": "2026-09-20T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1747,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17693916,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551220,
+      "snapshot_location_names": [
+        "Suluban"
+      ],
+      "openaq_location_name": "Suluban",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.81882,
+        "longitude": 115.08806
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136699,
+        "name": "SULUBAN"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "SULUBAN",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-22T09:00:00Z",
+        "local": "2026-09-22T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1293,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17739477,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551221,
+      "snapshot_location_names": [
+        "Madas Uluwatu"
+      ],
+      "openaq_location_name": "Madas Uluwatu",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.83255,
+        "longitude": 115.10771
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136091,
+        "name": "Hanny"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Hanny",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-22T12:00:00Z",
+        "local": "2026-09-22T20:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1650,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17739485,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551236,
+      "snapshot_location_names": [
+        "Beraban"
+      ],
+      "openaq_location_name": "Beraban",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.61547230984476,
+        "longitude": 115.09666246870226
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-23T07:00:00Z",
+        "local": "2026-09-23T15:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1667,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17739555,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551244,
+      "snapshot_location_names": [
+        "Family Village - Buduk"
+      ],
+      "openaq_location_name": "Family Village - Buduk",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.61836,
+        "longitude": 115.15169
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-23T14:00:00Z",
+        "local": "2026-09-23T22:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1670,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17739598,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551250,
+      "snapshot_location_names": [
+        "Namaskar "
+      ],
+      "openaq_location_name": "Namaskar ",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.62221,
+        "longitude": 115.14659
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136397,
+        "name": "Namaskar"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Namaskar",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-24T08:00:00Z",
+        "local": "2026-09-24T16:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1612,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17739671,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551266,
+      "snapshot_location_names": [
+        "Jl. Abasan"
+      ],
+      "openaq_location_name": "Jl. Abasan",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.64585,
+        "longitude": 115.14625
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136581,
+        "name": "Ruth"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Ruth",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-26T09:00:00Z",
+        "local": "2026-09-26T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-12T02:00:00Z",
+        "local": "2026-11-12T10:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1063,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17765246,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551314,
+      "snapshot_location_names": [
+        "Seseh"
+      ],
+      "openaq_location_name": "Seseh",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.636541912682373,
+        "longitude": 115.12191890127745
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4135779,
+        "name": "Beatriz"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Beatriz",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-29T02:00:00Z",
+        "local": "2026-09-29T10:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1537,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766196,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551316,
+      "snapshot_location_names": [
+        "Lab. Lingkungan "
+      ],
+      "openaq_location_name": "Lab. Lingkungan ",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.168547,
+        "longitude": 106.789572
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-29T07:00:00Z",
+        "local": "2026-09-29T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1536,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766208,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551317,
+      "snapshot_location_names": [
+        "Tepi Sungai"
+      ],
+      "openaq_location_name": "Tepi Sungai",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5205373,
+        "longitude": 115.2348541
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136605,
+        "name": "SB"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "SB",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-29T07:00:00Z",
+        "local": "2026-09-29T15:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1537,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766213,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551319,
+      "snapshot_location_names": [
+        "Bali"
+      ],
+      "openaq_location_name": "Bali",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.62778,
+        "longitude": 115.1257
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136800,
+        "name": "Villa Addara"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Villa Addara",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-09-29T10:00:00Z",
+        "local": "2026-09-29T18:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-30T09:00:00Z",
+        "local": "2026-11-30T17:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1455,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766224,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551345,
+      "snapshot_location_names": [
+        "Lab. Lingkungan 3"
+      ],
+      "openaq_location_name": "Lab. Lingkungan 3",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.168547,
+        "longitude": 106.789572
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-01T07:00:00Z",
+        "local": "2026-10-01T14:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T03:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1376,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766346,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551346,
+      "snapshot_location_names": [
+        "Kulat residencd"
+      ],
+      "openaq_location_name": "Kulat residencd",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.82231,
+        "longitude": 115.10386
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 4136244,
+        "name": "Kulat residence"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Kulat residence",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-01T07:00:00Z",
+        "local": "2026-10-01T15:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1434,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766351,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551347,
+      "snapshot_location_names": [
+        "Seseh North"
+      ],
+      "openaq_location_name": "Seseh North",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.62458,
+        "longitude": 115.12049
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-01T08:00:00Z",
+        "local": "2026-10-01T16:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1488,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766356,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551464,
+      "snapshot_location_names": [
+        "Cafe Laut"
+      ],
+      "openaq_location_name": "Cafe Laut",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.59439,
+        "longitude": 115.0873
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 7430899,
+        "name": "Cafe Laut"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Cafe Laut",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-09T07:00:00Z",
+        "local": "2026-10-09T15:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-11T15:00:00Z",
+        "local": "2026-11-11T23:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 801,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17766866,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551512,
+      "snapshot_location_names": [
+        "Warga Sini Hobi Bakar Sampah"
+      ],
+      "openaq_location_name": "Warga Sini Hobi Bakar Sampah",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.18148,
+        "longitude": 106.77874
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 11509,
+        "name": "Unknown Person"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Unknown Person",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-12T13:00:00Z",
+        "local": "2026-10-12T20:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T18:00:00Z",
+        "local": "2026-12-09T01:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1212,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17767065,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551534,
+      "snapshot_location_names": [
+        "Bekisar 2"
+      ],
+      "openaq_location_name": "Bekisar 2",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.62645,
+        "longitude": 115.27097
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 7430878,
+        "name": "BLES"
+      },
+      "instruments": [
+        {
+          "id": 23,
+          "name": "AirGradient Open Air (O-1PST-CE)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "BLES",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-14T09:00:00Z",
+        "local": "2026-10-14T17:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 1171,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17767271,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551645,
+      "snapshot_location_names": [
+        "Melali Bingin "
+      ],
+      "openaq_location_name": "Melali Bingin ",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.8122,
+        "longitude": 115.11965
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12549945,
+        "name": "Melali Bingin"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Melali Bingin",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-25T05:00:00Z",
+        "local": "2026-10-25T13:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 619,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17767764,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551670,
+      "snapshot_location_names": [
+        "Bingin Lylang"
+      ],
+      "openaq_location_name": "TIM2",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.81193,
+        "longitude": 115.12147
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-26T03:00:00Z",
+        "local": "2026-10-26T11:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T16:00:00Z",
+        "local": "2026-12-09T00:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 55,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17767886,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551688,
+      "snapshot_location_names": [
+        "Bumbak Dauh"
+      ],
+      "openaq_location_name": "Bumbak Dauh",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.65777,
+        "longitude": 115.15071
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 8883913,
+        "name": "Bumbak Dauh"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Bumbak Dauh",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-10-27T02:00:00Z",
+        "local": "2026-10-27T10:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-17T04:00:00Z",
+        "local": "2026-11-17T12:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 507,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17767943,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6551976,
+      "snapshot_location_names": [
+        "Petemon Pejeng Kelod"
+      ],
+      "openaq_location_name": "Petemon Pejeng Kelod",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.52206,
+        "longitude": 115.30554
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-11-08T06:00:00Z",
+        "local": "2026-11-08T14:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-08T15:00:00Z",
+        "local": "2026-11-08T23:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 10,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17769299,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6552125,
+      "snapshot_location_names": [
+        "Pigstone"
+      ],
+      "openaq_location_name": "Pigstone",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.5947,
+        "longitude": 115.08257
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 14692074,
+        "name": "Dome"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Dome",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-11-18T07:00:00Z",
+        "local": "2026-11-18T15:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-07T09:00:00Z",
+        "local": "2026-12-07T17:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 337,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17769940,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6552130,
+      "snapshot_location_names": [
+        "BESA Patung Bayi"
+      ],
+      "openaq_location_name": "BESA Patung Bayi",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.56382,
+        "longitude": 115.27377
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 14692099,
+        "name": "Tidak Bakar Plastik"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Tidak Bakar Plastik",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-11-18T14:00:00Z",
+        "local": "2026-11-18T22:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 330,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17769967,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6552144,
+      "snapshot_location_names": [
+        "Souphoria Bumbak"
+      ],
+      "openaq_location_name": "Souphoria Bumbak",
+      "locality": null,
+      "timezone": "Asia/Makassar",
+      "coordinates": {
+        "latitude": -8.65812,
+        "longitude": 115.15206
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 14692067,
+        "name": "Bumbak Dauh"
+      },
+      "instruments": [
+        {
+          "id": 24,
+          "name": "AirGradient Open Air Generation 1 (O-1PST)"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "Bumbak Dauh",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-11-19T20:00:00Z",
+        "local": "2026-11-20T04:00:00+08:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-12-08T20:00:00Z",
+        "local": "2026-12-09T04:00:00+08:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 300,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17770057,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    },
+    {
+      "location_id": 6552146,
+      "snapshot_location_names": [
+        "Puri Casablanca, Jakarta"
+      ],
+      "openaq_location_name": "Puri Casablanca, Jakarta",
+      "locality": null,
+      "timezone": "Asia/Jakarta",
+      "coordinates": {
+        "latitude": -6.22384,
+        "longitude": 106.83868
+      },
+      "is_monitor": false,
+      "is_mobile": false,
+      "provider": {
+        "id": 66,
+        "name": "AirGradient"
+      },
+      "owner": {
+        "id": 12,
+        "name": "AirGradient"
+      },
+      "instruments": [
+        {
+          "id": 7,
+          "name": "Unknown AirGradient Sensor"
+        }
+      ],
+      "licenses": [
+        {
+          "id": 41,
+          "name": "CC BY 4.0",
+          "attribution": {
+            "name": "AirGradient",
+            "url": null
+          },
+          "dateFrom": "2023-07-15",
+          "dateTo": null
+        }
+      ],
+      "location_datetime_first": {
+        "utc": "2026-11-20T04:00:00Z",
+        "local": "2026-11-20T11:00:00+07:00"
+      },
+      "location_datetime_last": {
+        "utc": "2026-11-21T00:00:00Z",
+        "local": "2026-11-21T07:00:00+07:00"
+      },
+      "snapshot_parameters": {
+        "pm25": {
+          "snapshot_rows": 21,
+          "current_sensor_candidates": [
+            {
+              "sensor_id": 17770063,
+              "sensor_name": "pm25 µg/m³",
+              "parameter": {
+                "id": 2,
+                "name": "pm25",
+                "units": "µg/m³",
+                "displayName": "PM2.5"
+              },
+              "datetime_first": null,
+              "datetime_last": null
+            }
+          ],
+          "candidate_count": 1,
+          "historical_sensor_link_status": "ambiguous_or_unverified"
+        }
+      }
+    }
+  ],
+  "errors": []
+}

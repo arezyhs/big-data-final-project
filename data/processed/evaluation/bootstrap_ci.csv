@@ -1,5 +1,0 @@
-model,n,accuracy,accuracy_ci_low,accuracy_ci_high,f1_weighted,f1_ci_low,f1_ci_high,recall_tidak_sehat,recall_ci_low,recall_ci_high,delta_accuracy_vs_persistence,delta_accuracy_ci_low,delta_accuracy_ci_high,bootstrap_unit
-LinearSVC,32029,0.971588,0.964525,0.977178,0.967179,0.958506,0.973983,0.479027,0.395407,0.54971,-0.025539,-0.03223,-0.02013,location_chronological_24row_block
-LogisticRegression,32029,0.978176,0.973149,0.983174,0.97593,0.969885,0.981652,0.610334,0.546886,0.671897,-0.018952,-0.023795,-0.0143,location_chronological_24row_block
-RandomForest,32029,0.98442,0.979581,0.988233,0.983647,0.97838,0.987804,0.753799,0.682711,0.819845,-0.012707,-0.017234,-0.009203,location_chronological_24row_block
-GBTClassifier,32029,0.984108,0.979875,0.988277,0.983353,0.978738,0.987678,0.754407,0.691004,0.816934,-0.013019,-0.017298,-0.009392,location_chronological_24row_block

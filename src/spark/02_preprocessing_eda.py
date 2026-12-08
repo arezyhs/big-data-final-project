@@ -295,7 +295,7 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
     greater_than_one_hour = gaps.filter(F.col("_gap_hours") > 1.0).count()
 
     # Cakupan dihitung pada dataset final (setelah filter label) agar konsisten
-    # dengan audit fitur di 04_mllib_pipeline.py.
+    # dengan audit fitur pada pipeline analisis regression.
     coverage_row = df_labeled.agg(
         *[F.avg(f"{p}_observed").alias(p) for p in TARGET_PARAMETERS]
     ).collect()[0]
