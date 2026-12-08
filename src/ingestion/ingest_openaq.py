@@ -69,8 +69,14 @@ def safe_get(session: requests.Session, url: str, params: dict | None = None) ->
             print(f"[Error] Gagal permanen setelah {max_retries} retry: {url}")
             return None
 
+        if resp.status_code in (401, 403):
+            # API key salah/tidak berhak: semua request berikutnya pasti gagal juga.
+            raise SystemExit(f"ERROR: HTTP {resp.status_code} dari OpenAQ. Periksa OPENAQ_API_KEY.")
         if resp.status_code == 429:
-            reset_sec = int(resp.headers.get("x-ratelimit-reset", 60))
+            try:
+                reset_sec = int(float(resp.headers.get("x-ratelimit-reset", 60)))
+            except ValueError:
+                reset_sec = 60
             wait_sec = max(reset_sec, 5)
             print(f"[Rate Limit 429] Menunggu {wait_sec} detik...")
             time.sleep(wait_sec)
@@ -84,11 +90,14 @@ def safe_get(session: requests.Session, url: str, params: dict | None = None) ->
                 continue
             print(f"[Error] HTTP {resp.status_code} setelah {max_retries} retry: {url}")
             return None
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            # Mis. 404 untuk satu sensor: catat sebagai gagal, jangan hentikan seluruh ingestion.
+            print(f"[Error] HTTP {resp.status_code}: {url}")
+            return None
 
         # Jaga laju di bawah 60 req/menit (akun gratis OpenAQ v3)
         remaining = resp.headers.get("x-ratelimit-remaining")
-        if remaining is not None and int(remaining) <= 2:
+        if remaining is not None and remaining.isdigit() and int(remaining) <= 2:
             time.sleep(5.0)
         else:
             time.sleep(1.05)
@@ -293,11 +302,13 @@ def main():
                             )
 
                     if records:
-                        df = pd.DataFrame(records)
+                        # Batas antar-kuartal bisa terambil di dua potongan; satu sensor hanya
+                        # punya satu nilai per jam.
+                        df = pd.DataFrame(records).drop_duplicates(subset=["timestamp"])
                         df.to_csv(output_path, mode="a", header=first_write, index=False)
                         first_write = False
-                        total_rows += len(records)
-                        print(f"     +{len(records)} baris (sesi ini: {total_rows})")
+                        total_rows += len(df)
+                        print(f"     +{len(df)} baris (sesi ini: {total_rows})")
 
                     mark_sensor_done(checkpoint_path, sensor_id)
                     done_sensors.add(sensor_id)
