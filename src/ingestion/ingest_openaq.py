@@ -211,6 +211,25 @@ def main():
             if os.path.exists(path):
                 os.remove(path)
 
+    # Checkpoint dan CSV harus selalu berpasangan. Checkpoint tanpa CSV (mis. di clone baru,
+    # karena CSV di-gitignore) dulu membuat semua sensor dilewati dan tidak ada data yang ditulis.
+    output_exists = os.path.exists(output_path)
+    checkpoint_exists = os.path.exists(checkpoint_path)
+    if checkpoint_exists and not output_exists:
+        print(
+            f"PERINGATAN: checkpoint {checkpoint_path} ada tetapi {output_path} tidak ditemukan. "
+            "Checkpoint diabaikan dan semua sensor diambil dari awal."
+        )
+        os.remove(checkpoint_path)
+    elif output_exists and not checkpoint_exists:
+        print(
+            f"ERROR: {output_path} sudah ada tetapi checkpoint {checkpoint_path} tidak ditemukan, "
+            "sehingga sensor yang sudah diambil tidak diketahui (melanjutkan akan menduplikasi data). "
+            "Jalankan dengan --no-resume untuk mengambil ulang dari awal, atau pindahkan file CSV tersebut.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     done_sensors = load_done_sensors(checkpoint_path)
     first_write = not os.path.exists(output_path)
     target_set = set(TARGET_PARAMETERS)

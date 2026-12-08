@@ -17,5 +17,8 @@ observed_o3_pct,0.52
 observed_pm10_pct,0.41
 observed_pm25_pct,100.0
 observed_so2_pct,0.0
+raw_param_o3,860.0
+raw_param_pm10,6100.0
+raw_param_pm25,175586.0
 raw_rows,182546.0
 raw_stations,83.0
