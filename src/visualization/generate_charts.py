@@ -7,7 +7,13 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 
-from src.config import LOCAL_CLEAN_CSV, LOCAL_PROCESSED_DIR, LOCAL_RAW_CSV, PROJECT_ROOT
+from src.config import (
+    LOCAL_CLEAN_CSV,
+    LOCAL_PROCESSED_DIR,
+    LOCAL_QUALITY_REPORT,
+    LOCAL_RAW_CSV,
+    PROJECT_ROOT,
+)
 from src.regions import assign_region, local_hour
 
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "reports", "figures")
@@ -21,10 +27,32 @@ def setup_style():
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial"]
 
 
+def load_raw_param_counts() -> pd.Series:
+    """Jumlah baris mentah per parameter.
+
+    openaq_raw.csv tidak di-commit (di-gitignore), jadi di clone baru angka diambil dari
+    metrik ``raw_param_*`` di data_quality_report.csv yang ditulis preprocessing_eda.py.
+    """
+    if os.path.exists(LOCAL_RAW_CSV):
+        return pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])["parameter"].value_counts()
+    if os.path.exists(LOCAL_QUALITY_REPORT):
+        report = pd.read_csv(LOCAL_QUALITY_REPORT)
+        raw = report[report["metric"].str.startswith("raw_param_")]
+        if not raw.empty:
+            counts = pd.Series(
+                raw["value"].astype(int).values,
+                index=raw["metric"].str.removeprefix("raw_param_").values,
+            )
+            return counts.sort_values(ascending=False)
+    raise FileNotFoundError(
+        f"{LOCAL_RAW_CSV} tidak ada dan {LOCAL_QUALITY_REPORT} tidak memuat metrik raw_param_*. "
+        "Jalankan ingestion atau preprocessing_eda.py terlebih dahulu."
+    )
+
+
 def plot_raw_and_label_summary(out_dir: str) -> str:
     """Gambar 1: Distribusi Parameter Mentah & Kelas Label (t+1) dari hasil preprocessing."""
-    df_raw = pd.read_csv(LOCAL_RAW_CSV, usecols=["parameter"])
-    param_counts = df_raw["parameter"].value_counts()
+    param_counts = load_raw_param_counts()
 
     # Baca distribusi label langsung dari dataset bersih agar tidak pernah stale.
     df_clean = pd.read_csv(LOCAL_CLEAN_CSV, usecols=["label"])

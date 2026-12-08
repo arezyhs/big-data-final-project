@@ -14,7 +14,7 @@ from src.config import (
     HDFS_EDA_DIR,
     HDFS_QUALITY_DIR,
     HDFS_RAW_CSV,
-    LOCAL_BASE_PARQUET,
+    LOCAL_BASE_CSV,
     LOCAL_CLEAN_CSV,
     LOCAL_EDA_DIR,
     LOCAL_PROCESSED_DIR,
@@ -117,8 +117,25 @@ def clean_and_impute(df_wide: DataFrame) -> DataFrame:
 def run_eda_queries(
     spark, df_labeled: DataFrame, eda_dir: str, local_eda_dir: str = LOCAL_EDA_DIR
 ) -> None:
-    """Jalankan minimal 3 skenario analisis eksploratif menggunakan Spark SQL."""
-    df_labeled.createOrReplaceTempView("air_quality")
+    """Jalankan minimal 3 skenario analisis eksploratif menggunakan Spark SQL.
+
+    Agregat polutan hanya memakai nilai yang benar-benar terukur (``*_observed = 1``).
+    Nilai hasil imputasi median tidak boleh ikut dirata-rata: tanpa filter ini stasiun
+    tanpa sensor PM10 tampil dengan PM10 = median global, dan NO2 (tidak terukur sama
+    sekali) tampil 0,0. Hasilnya NULL bila tidak ada pengukuran.
+    """
+    df_labeled.createOrReplaceTempView("air_quality_all")
+    observed = ",\n            ".join(
+        f"CASE WHEN {p}_observed = 1.0 THEN {p} END AS {p}" for p in TARGET_PARAMETERS
+    )
+    spark.sql(
+        f"""
+        SELECT
+            country, city, location_id, location_name, timestamp, is_unhealthy_t,
+            {observed}
+        FROM air_quality_all
+        """
+    ).createOrReplaceTempView("air_quality")
 
     # 1. Agregasi Spasial per Stasiun / Kota
     q_spatial = spark.sql(
@@ -132,6 +149,7 @@ def run_eda_queries(
             ROUND(AVG(pm25), 2) AS avg_pm25,
             ROUND(STDDEV(pm25), 2) AS std_pm25,
             ROUND(MAX(pm25), 2) AS max_pm25,
+            COUNT(pm10) AS pm10_hours,
             ROUND(AVG(pm10), 2) AS avg_pm10,
             ROUND(MAX(pm10), 2) AS max_pm10
         FROM air_quality
@@ -150,7 +168,7 @@ def run_eda_queries(
             ROUND(AVG(pm25), 2) AS avg_pm25,
             ROUND(AVG(pm10), 2) AS avg_pm10,
             ROUND(AVG(no2), 2) AS avg_no2,
-            ROUND(AVG(o3), 2) AS avg_o3
+            ROUND(AVG(o3), 4) AS avg_o3
         FROM air_quality
         GROUP BY MONTH(timestamp), HOUR(timestamp)
         ORDER BY month_utc, hour_utc
@@ -210,6 +228,14 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
 
     label_counts = {int(row["label"]): row["count"] for row in df_labeled.groupBy("label").count().collect()}
 
+    # Jumlah baris mentah per parameter: dipakai Gambar 1 & notebook bila openaq_raw.csv
+    # (di-gitignore) tidak tersedia di clone.
+    raw_param_counts = {
+        row["parameter"]: row["count"]
+        for row in df_raw.groupBy(F.lower(F.trim(F.col("parameter"))).alias("parameter")).count().collect()
+        if row["parameter"]
+    }
+
     # Validasi kontinuitas jam: berapa persen transisi tepat 1 jam?
     window_spec = Window.partitionBy("location_id").orderBy("timestamp")
     gaps = (
@@ -249,6 +275,8 @@ def build_data_quality_report(df_raw: DataFrame, df_clean: DataFrame, df_labeled
         {"metric": "gap_gt_1h", "value": greater_than_one_hour},
         {"metric": "gap_gt_1h_pct", "value": pct(greater_than_one_hour, transitions)},
     ]
+    for param, count in sorted(raw_param_counts.items()):
+        report.append({"metric": f"raw_param_{param}", "value": count})
     for param in TARGET_PARAMETERS:
         report.append(
             {
@@ -315,6 +343,13 @@ def main():
             LOCAL_CLEAN_CSV, index=False
         )
         print(f"Dataset bersih lokal tersimpan di: {LOCAL_CLEAN_CSV}")
+
+        # Basis fitur juga diekspor lokal. Tanpa ini evaluasi lokal (--input-csv) tidak
+        # menemukan basis multi-horizon dan label t+3/t+6/t+24 terbentuk dari subset t+1.
+        df_base.orderBy("location_id", "timestamp").toPandas().to_csv(
+            LOCAL_BASE_CSV, index=False
+        )
+        print(f"Basis fitur multi-horizon lokal tersimpan di: {LOCAL_BASE_CSV}")
 
         # Laporan kualitas data untuk dokumentasi dan artikel.
         report_rows = build_data_quality_report(df_raw, df_clean, df_labeled)

@@ -76,6 +76,12 @@ def parse_args():
         help="Uji multi-horizon (jam ke depan), misal: --horizons 1 3 6 24",
     )
     parser.add_argument(
+        "--allow-clean-fallback",
+        action="store_true",
+        help="Izinkan multi-horizon memakai dataset bersih t+1 bila basis fitur tidak ada "
+        "(jumlah baris lebih kecil & tidak sebanding).",
+    )
+    parser.add_argument(
         "--no-warmup",
         action="store_true",
         help="Lewati warm-up JVM (tidak disarankan jika metrik waktu ingin dibandingkan).",
@@ -462,10 +468,15 @@ def main():
                 df_base = spark.read.parquet(base_path).cache()
                 print(f"Jumlah baris basis fitur (sebelum filter label t+1): {df_base.count()}")
             except Exception as exc:  # pragma: no cover - fallback operasional
-                print(
-                    "PERINGATAN: basis fitur tidak ditemukan "
-                    f"({exc}); multi-horizon memakai dataset bersih (jumlah baris lebih kecil)."
+                msg = (
+                    f"basis fitur {base_path} tidak dapat dibaca ({type(exc).__name__}: {exc}). "
+                    "Jalankan ulang src/spark/preprocessing_eda.py untuk membuatnya."
                 )
+                if not args.allow_clean_fallback:
+                    raise SystemExit(
+                        f"ERROR: {msg} Atau tambahkan --allow-clean-fallback (hasil tidak sebanding)."
+                    )
+                print(f"PERINGATAN: {msg} Multi-horizon memakai dataset bersih t+1 (jumlah baris lebih kecil).")
                 df_base = df_clean
             h_rows = run_multi_horizon(df_base, feature_cols, args.horizons)
             df_h = pd.DataFrame(h_rows)

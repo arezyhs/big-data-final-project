@@ -36,6 +36,7 @@ from src.config import (
     HDFS_BASE_PARQUET,
     HDFS_CLEAN_PARQUET,
     HDFS_RESULTS_DIR,
+    LOCAL_BASE_CSV,
     LOCAL_BASE_PARQUET,
     LOCAL_PROCESSED_DIR,
 )
@@ -59,6 +60,17 @@ def parse_args():
     parser.add_argument("--input", default=None, help="Override path Parquet bersih.")
     parser.add_argument("--input-csv", default=None, help="Baca CSV bersih (mis. data/processed/air_quality_clean.csv).")
     parser.add_argument("--base-input", default=None, help="Override path Parquet basis fitur (multi-horizon).")
+    parser.add_argument(
+        "--base-input-csv",
+        default=None,
+        help="Baca basis fitur dari CSV. Default bila --input-csv dipakai: data/processed/air_quality_base.csv.",
+    )
+    parser.add_argument(
+        "--allow-clean-fallback",
+        action="store_true",
+        help="Izinkan multi-horizon memakai dataset bersih t+1 bila basis fitur tidak ada "
+        "(jumlah baris lebih kecil & TIDAK sebanding dengan horizon_metrics.csv).",
+    )
     parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Horizon prediksi (jam), default: 1.")
     parser.add_argument("--skip-models", action="store_true", help="Lewati evaluasi model & baseline.")
     parser.add_argument("--scalability-repeats", type=int, default=0, help="Jumlah ulangan uji skala (0 = lewati).")
@@ -138,7 +150,8 @@ def extract_importance(name: str, model, feature_cols: list[str]) -> list[dict]:
     ]
 
 
-def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: list[int]):
+def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: list[int],
+                         base_source: str = "basis fitur"):
     rows, importance_rows = [], []
     for h in sorted(horizons):
         df_h = make_horizon_df(df_clean, df_base, h).cache()
@@ -147,6 +160,8 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
         n_train, n_test = train_df.count(), test_df.count()
         common = {
             "horizon_hours": h,
+            # Asal label: t+1 selalu dari dataset bersih; horizon lain harus dari basis fitur.
+            "sumber_data": "dataset bersih t+1" if h == 1 else base_source,
             "train_rows": n_train,
             "test_rows": n_test,
             "train_rasio_tidak_sehat": train_df.agg(F.avg("label")).first()[0],
@@ -250,15 +265,34 @@ def load_clean(spark, args):
 
 
 def load_base(spark, args, df_clean):
-    """Basis fitur untuk multi-horizon; fallback ke dataset bersih seperti mllib_pipeline.py."""
-    path = args.base_input or (LOCAL_BASE_PARQUET if args.local else HDFS_BASE_PARQUET)
+    """Basis fitur untuk multi-horizon (label t+h dari seluruh baris bersih).
+
+    Dulu kegagalan membaca basis fitur diam-diam diganti dataset bersih t+1, sehingga
+    angka t+3/t+6/t+24 tidak sebanding dengan horizon_metrics.csv. Sekarang gagal dengan
+    pesan jelas, kecuali --allow-clean-fallback diberikan.
+    """
+    base_csv = args.base_input_csv or (LOCAL_BASE_CSV if args.input_csv and not args.base_input else None)
+    path = base_csv or args.base_input or (LOCAL_BASE_PARQUET if args.local else HDFS_BASE_PARQUET)
     try:
-        df = spark.read.parquet(path)
+        if base_csv:
+            if not os.path.exists(base_csv):
+                raise FileNotFoundError(base_csv)
+            df = spark.read.csv(base_csv, header=True, inferSchema=True).withColumn(
+                "timestamp", F.to_timestamp("timestamp")
+            )
+        else:
+            df = spark.read.parquet(path)
         print(f"Basis fitur multi-horizon: {path}")
-        return df
-    except Exception:
-        print(f"PERINGATAN: basis fitur {path} tidak ditemukan; multi-horizon memakai dataset bersih.")
-        return df_clean
+        return df, "basis fitur"
+    except Exception as exc:
+        msg = (
+            f"Basis fitur multi-horizon tidak dapat dibaca dari {path} ({type(exc).__name__}: {exc}). "
+            "Jalankan ulang src/spark/preprocessing_eda.py untuk membuatnya."
+        )
+        if not args.allow_clean_fallback:
+            raise SystemExit(f"ERROR: {msg} Atau tambahkan --allow-clean-fallback (hasil tidak sebanding).")
+        print(f"PERINGATAN: {msg} Multi-horizon memakai dataset bersih t+1 (--allow-clean-fallback).")
+        return df_clean, "dataset bersih t+1 (fallback)"
 
 
 def main():
@@ -272,8 +306,14 @@ def main():
 
         if not args.skip_models:
             needs_base = any(h > 1 for h in args.horizons)
-            df_base = load_base(spark, args, df_clean).cache() if needs_base else df_clean
-            detailed, importance = run_model_evaluation(df_clean, df_base, feature_cols, args.horizons)
+            if needs_base:
+                df_base, base_source = load_base(spark, args, df_clean)
+                df_base = df_base.cache()
+            else:
+                df_base, base_source = df_clean, "dataset bersih t+1"
+            detailed, importance = run_model_evaluation(
+                df_clean, df_base, feature_cols, args.horizons, base_source
+            )
             save(spark, detailed, "evaluation_detailed", to_hdfs)
             save(spark, importance, "feature_importance", to_hdfs)
             cols = ["horizon_hours", "method", "accuracy", "f1_weighted", "recall_tidak_sehat", "roc_auc",

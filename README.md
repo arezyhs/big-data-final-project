@@ -24,10 +24,10 @@ big-data-final-project/
 │   └── Panduan Proyek Akhir Big Data.pdf # Panduan resmi mata kuliah
 ├── data/
 │   ├── raw/
-│   │   └── openaq_raw.csv                # Data mentah OpenAQ (182.546 baris format long)
+│   │   └── openaq_raw.csv                # Data mentah OpenAQ (182.546 baris format long; tidak di-commit)
 │   └── processed/
 │       ├── air_quality_clean.csv         # Data bersih hasil pivot & label t+1 (165.667 baris)
-│       ├── air_quality_base.parquet      # Basis fitur 170.128 baris (tanpa filter label) untuk multi-horizon
+│       ├── air_quality_base.csv          # Basis fitur 170.128 baris (tanpa filter label) untuk multi-horizon (tidak di-commit)
 │       ├── data_quality_report.csv       # Statistik gap jam, cakupan polutan, & distribusi label
 │       ├── feature_quality.csv           # Audit cakupan/varians fitur & keputusan seleksi
 │       ├── scalability_metrics.csv       # Hasil uji skala LinearSVC (25%, 50%, 100%)
@@ -87,7 +87,7 @@ Buka `.env` dan isi `OPENAQ_API_KEY=...` dengan API Key OpenAQ Anda.
 ---
 
 ### Langkah 2: Data Acquisition (Scraping OpenAQ API v3)
-Skrip [src/ingestion/ingest_openaq.py](src/ingestion/ingest_openaq.py) menarik data pengukuran per jam (2025–2026) per kuartal agar aman dari timeout server `408` dan mematuhi *rate limit* 60 request/menit. Progres tiap sensor dicatat otomatis di `data/raw/openaq_raw.csv.done_sensors.txt` sehingga aman dilanjutkan (*resume*) jika terputus.
+Skrip [src/ingestion/ingest_openaq.py](src/ingestion/ingest_openaq.py) menarik data pengukuran per jam (2025–2026) per kuartal agar aman dari timeout server `408` dan mematuhi *rate limit* 60 request/menit. Progres tiap sensor dicatat otomatis di `data/raw/openaq_raw.csv.done_sensors.txt` sehingga aman dilanjutkan (*resume*) jika terputus. Checkpoint ini selalu berpasangan dengan `openaq_raw.csv`, jadi keduanya tidak di-commit. Checkpoint tanpa CSV-nya diabaikan dan semua sensor diambil ulang. Sebaliknya, CSV tanpa checkpoint menghentikan skrip agar data tidak terduplikasi; gunakan `--no-resume` untuk mengambil ulang dari awal.
 
 ```powershell
 # Uji coba cepat (5 stasiun pertama di Indonesia)
@@ -143,10 +143,11 @@ docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://
 2. Mem-*pivot* data dari format *long* ke *wide* (`pm25`, `pm10`, `no2`, `so2`, `co`, `o3`), menandai nilai yang benar-benar terukur (`*_observed`), dan menghapus duplikat `(timestamp, location_id)`.
 3. Membuang nilai negatif (`< 0`), mempertahankan baris dengan minimal 1 polutan aktif, membuang stasiun $<100$ jam, dan mengimputasi nilai kosong dengan **median per stasiun**. Label hanya dibentuk dari nilai yang **benar-benar terukur**, bukan dari hasil imputasi.
 4. Menambahkan fitur temporal & lag (`hour_utc`, `month_utc`, `pm25_lag1`, `pm25_diff1`) dengan validasi **jarak waktu eksak**. Label $t+1$ hanya diambil jika observasi berikutnya tepat 1 jam; baris yang melompati *gap* dibuang agar tidak menimbulkan *data leakage*.
-5. Menjalankan **3 query Spark SQL** (`spatial`, `temporal`, `extreme`), menulis Parquet ke HDFS, lalu otomatis mengekspor:
+5. Menjalankan **3 query Spark SQL** (`spatial`, `temporal`, `extreme`). Agregat polutan hanya memakai nilai **terukur**, sehingga kolom bernilai kosong jika polutan itu tidak diukur (misalnya PM10 di stasiun tanpa sensor PM10, atau NO2 yang tidak terukur sama sekali). Hasilnya ditulis sebagai Parquet ke HDFS, lalu otomatis diekspor ke:
    - `data/processed/air_quality_clean.csv`
+   - `data/processed/air_quality_base.csv` (basis fitur multi-horizon untuk evaluasi lokal)
    - `data/processed/eda/eda_{spatial,temporal,extreme}.csv`
-   - `data/processed/data_quality_report.csv` (gap jam, cakupan polutan, distribusi label)
+   - `data/processed/data_quality_report.csv` (gap jam, cakupan polutan, distribusi label, jumlah baris mentah per parameter)
 
 **Verifikasi hasil ekspor lokal (opsional):**
 ```powershell
@@ -192,13 +193,14 @@ docker exec -it kelompok8-mongo mongosh --eval "use kelompok8_air_quality; db.pr
 ---
 
 ### Langkah 6b: Evaluasi Lanjutan (Baseline, Confusion Matrix, AUC, Feature Importance, Skalabilitas Berulang)
-Skrip [src/evaluation/evaluate_models.py](src/evaluation/evaluate_models.py) melengkapi `mllib_pipeline.py` tanpa mengubahnya. Split waktu 80:20, fitur, dan hyperparameter yang dipakai sama persis, jadi angkanya sebanding dengan tabel di bawah.
+Skrip [src/evaluation/evaluate_models.py](src/evaluation/evaluate_models.py) melengkapi `mllib_pipeline.py` tanpa mengubahnya. Split waktu 80:20, fitur, dan hyperparameter yang dipakai sama persis, jadi angkanya sebanding dengan tabel di bawah. Label $t+3$, $t+6$, dan $t+24$ wajib dibentuk dari basis fitur (`air_quality_base`). Jika basis fitur tidak ditemukan, skrip berhenti dengan pesan error, tidak lagi diam-diam memakai dataset bersih $t+1$. Kolom `sumber_data` di `evaluation_detailed.csv` mencatat asal label tiap baris.
 
 ```powershell
 # Evaluasi 4 model + 2 baseline di semua horizon, plus uji skala LinearSVC diulang 5x (1 warm-up dibuang)
 docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://kelompok8-spark-master:7077 /app/src/evaluation/evaluate_models.py --horizons 1 3 6 24 --scalability-repeats 5
 
-# Alternatif tanpa HDFS: baca CSV bersih lokal dengan Spark mode lokal di dalam container
+# Alternatif tanpa HDFS: baca CSV bersih lokal dengan Spark mode lokal di dalam container.
+# Basis fitur otomatis dibaca dari data/processed/air_quality_base.csv (hasil Langkah 5).
 docker compose run --rm --no-deps kelompok8-spark-master /opt/spark/bin/spark-submit --master "local[4]" --driver-memory 2g /app/src/evaluation/evaluate_models.py --local --input-csv /app/data/processed/air_quality_clean.csv --horizons 1 3 6 24 --scalability-repeats 5
 ```
 

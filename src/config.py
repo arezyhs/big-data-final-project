@@ -26,6 +26,9 @@ LOCAL_RAW_CSV = os.path.join(PROJECT_ROOT, "data", "raw", "openaq_raw.csv")
 LOCAL_PROCESSED_DIR = os.path.join(PROJECT_ROOT, "data", "processed")
 LOCAL_CLEAN_CSV = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_clean.csv")
 LOCAL_BASE_PARQUET = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_base.parquet")
+# Salinan CSV basis fitur multi-horizon, agar evaluasi lokal (--input-csv) tidak bergantung HDFS.
+LOCAL_BASE_CSV = os.path.join(LOCAL_PROCESSED_DIR, "air_quality_base.csv")
+LOCAL_QUALITY_REPORT = os.path.join(LOCAL_PROCESSED_DIR, "data_quality_report.csv")
 LOCAL_EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
 
 HDFS_NAMENODE = os.getenv("HDFS_NAMENODE", "hdfs://localhost:9000")
@@ -47,6 +50,8 @@ THRESHOLD_PM25 = 35.4   # ug/m3 (US EPA / ISPU sedang-tidak sehat boundary)
 THRESHOLD_PM10 = 50.0   # ug/m3 (ISPU Baik <= 50)
 
 # --- MongoDB (Opsional) ---
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+# Default untuk skrip yang berjalan di host (mis. dashboard): docker-compose memetakan
+# MongoDB ke port 27018. Container Spark memakai MONGO_URI dari docker-compose.yml.
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27018")
 MONGO_DB = os.getenv("MONGO_DB", "kelompok8_air_quality")
 MONGO_COLLECTION = os.getenv("MONGO_COLLECTION", "predictions")
