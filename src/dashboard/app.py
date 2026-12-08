@@ -27,8 +27,15 @@ EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
 EVAL_DETAILED_CSV = os.path.join(EVAL_DIR, "evaluation_detailed.csv")
 FEATURE_IMP_CSV = os.path.join(EVAL_DIR, "feature_importance.csv")
 SCAL_SUMMARY_CSV = os.path.join(EVAL_DIR, "scalability_summary.csv")
+EVAL_REGION_CSV = os.path.join(EVAL_DIR, "evaluation_by_region.csv")
 
 TEAL, BLUE, RED, AMBER = "#14b8a6", "#38bdf8", "#ef4444", "#f59e0b"
+
+
+def score_range(values, pad: float = 1.5) -> list[float]:
+    """Rentang sumbu skor (%) dari data, agar batang/garis tidak terpotong saat angka berubah."""
+    vals = [float(v) for v in values if pd.notna(v)]
+    return [max(0.0, min(vals) - pad), min(100.0, max(vals) + pad)]
 
 
 def style_fig(fig: go.Figure, title: str, height: int = 340) -> go.Figure:
@@ -112,7 +119,7 @@ def main():
         fig_reg = go.Figure(go.Bar(x=reg_df["region"], y=reg_df["pm25"], marker_color=[RED if v > THRESHOLD_PM25 else TEAL for v in reg_df["pm25"]], text=[f"{v:.1f}" for v in reg_df["pm25"]], textposition="outside"))
         fig_reg.add_hline(y=THRESHOLD_PM25, line_dash="dash", line_color="#e2e8f0")
         fig_reg.update_yaxes(title_text="Rata-rata PM2.5 (µg/m³)", range=[0, reg_df["pm25"].max() * 1.2])
-        st.plotly_chart(style_fig(fig_reg, "Rata-Rata PM2.5 per Region (Batas Aman: 35.4)"), use_container_width=True)
+        st.plotly_chart(style_fig(fig_reg, "Rata-Rata PM2.5 per Region (Batas Aman: 35.4)"), width="stretch")
 
     with col_r:
         ts_df = df_view.set_index("timestamp")[param].resample("1D").mean().reset_index() if station.startswith("Semua (") else df_view.sort_values("timestamp")
@@ -120,14 +127,14 @@ def main():
         if p_thresh:
             fig_ts.add_hline(y=p_thresh, line_dash="dash", line_color=RED)
         fig_ts.update_yaxes(title_text=f"{p_name} ({p_unit})")
-        st.plotly_chart(style_fig(fig_ts, f"Tren {p_name} — {station}"), use_container_width=True)
+        st.plotly_chart(style_fig(fig_ts, f"Tren {p_name} — {station}"), width="stretch")
 
     # Pola jam harian
     diurnal = df_view.groupby("hour_local", as_index=False)[param].mean()
     fig_d = go.Figure(go.Scatter(x=diurnal["hour_local"], y=diurnal[param], mode="lines+markers", line=dict(color=TEAL, width=2.2)))
     fig_d.update_xaxes(dtick=2, title_text="Jam lokal (WIB / WITA untuk Bali)")
     fig_d.update_yaxes(title_text=f"Rata-rata {p_name} ({p_unit})")
-    st.plotly_chart(style_fig(fig_d, f"Pola Polusi Harian per Jam Lokal — {station}", height=280), use_container_width=True)
+    st.plotly_chart(style_fig(fig_d, f"Pola Polusi Harian per Jam Lokal — {station}", height=280), width="stretch")
 
     # --- 3. Hasil Model Spark MLlib ---
     st.subheader("2. Evaluasi Prediksi Kualitas Udara (Spark MLlib)")
@@ -140,15 +147,17 @@ def main():
             fig_c.add_trace(go.Bar(name="Accuracy (%)", x=df_c["model"], y=(df_c["accuracy"] * 100).round(2), marker_color=TEAL))
             fig_c.add_trace(go.Bar(name="F1-Score (%)", x=df_c["model"], y=(df_c["f1_score"] * 100).round(2), marker_color=BLUE))
             fig_c.update_layout(barmode="group")
+            scores = list(df_c["accuracy"] * 100) + list(df_c["f1_score"] * 100)
             # Garis pembanding: baseline persistence (tanpa ML) agar selisih antar model punya konteks.
             if os.path.exists(EVAL_DETAILED_CSV):
                 df_e = pd.read_csv(EVAL_DETAILED_CSV)
                 base = df_e[(df_e["horizon_hours"] == 1) & (df_e["method"] == "Baseline: Persistence")]
                 if not base.empty:
+                    scores.append(base["accuracy"].iloc[0] * 100)
                     fig_c.add_hline(y=base["accuracy"].iloc[0] * 100, line_dash="dash", line_color=AMBER,
                                     annotation_text="Baseline persistence (tanpa ML)", annotation_position="bottom right")
-            fig_c.update_yaxes(title_text="Skor (%) — sumbu diperbesar", range=[84, 93])
-            st.plotly_chart(style_fig(fig_c, "Perbandingan 4 Model (Prediksi t+1 Jam)"), use_container_width=True)
+            fig_c.update_yaxes(title_text="Skor (%) — sumbu diperbesar", range=score_range(scores))
+            st.plotly_chart(style_fig(fig_c, "Perbandingan 4 Model (Prediksi t+1 Jam)"), width="stretch")
 
     with col_m2:
         if os.path.exists(HORIZON_CSV):
@@ -159,8 +168,8 @@ def main():
                 if sub.empty:
                     continue
                 fig_h.add_trace(go.Scatter(x=[f"t+{int(h)} jam" for h in sub["horizon_hours"]], y=(sub["accuracy"] * 100).round(2), mode="lines+markers", name=m_name, line=dict(color=clr, width=2.2)))
-            fig_h.update_yaxes(title_text="Accuracy (%)", range=[74, 93])
-            st.plotly_chart(style_fig(fig_h, "Akurasi Multi-Horizon 4 Model (1, 3, 6, 24 Jam)"), use_container_width=True)
+            fig_h.update_yaxes(title_text="Accuracy (%)", range=score_range(df_h["accuracy"] * 100))
+            st.plotly_chart(style_fig(fig_h, "Akurasi Multi-Horizon 4 Model (1, 3, 6, 24 Jam)"), width="stretch")
 
     render_detailed_evaluation()
 
@@ -186,7 +195,7 @@ def render_detailed_evaluation():
         table.columns = ["Metode", "Accuracy", "F1 (weighted)", "Recall Tidak Sehat", "Precision Tidak Sehat",
                          "ROC-AUC", "Δ Accuracy vs Persistence"]
         st.dataframe(table.style.format({c: "{:.4f}" for c in table.columns[1:]}), hide_index=True,
-                     use_container_width=True)
+                     width="stretch")
         st.caption(
             f"Data uji: {int(sub['test_rows'].iloc[0]):,} baris, {sub['test_rasio_tidak_sehat'].iloc[0] * 100:.1f}% "
             "berstatus Tidak Sehat. Baseline persistence = status jam depan diasumsikan sama dengan jam sekarang. "
@@ -204,7 +213,7 @@ def render_detailed_evaluation():
                 text=[[f"{int(v):,}" for v in row] for row in z], texttemplate="%{text}",
             ))
             fig_cm.update_yaxes(autorange="reversed")
-            st.plotly_chart(style_fig(fig_cm, f"Confusion Matrix — {method}"), use_container_width=True)
+            st.plotly_chart(style_fig(fig_cm, f"Confusion Matrix — {method}"), width="stretch")
             st.caption(f"Kejadian Tidak Sehat yang terlewat (false negative): {int(r['fn']):,} jam.")
 
         with col_b:
@@ -215,13 +224,29 @@ def render_detailed_evaluation():
                 fig_f = go.Figure(go.Bar(x=fsub["kontribusi_relatif"] * 100, y=fsub["feature"], orientation="h",
                                          marker_color=BLUE))
                 fig_f.update_xaxes(title_text="Kontribusi relatif (%)")
-                st.plotly_chart(style_fig(fig_f, f"Kontribusi Fitur — {m} (t+1)"), use_container_width=True)
+                st.plotly_chart(style_fig(fig_f, f"Kontribusi Fitur — {m} (t+1)"), width="stretch")
                 st.caption("Model pohon: feature importance. Model linear: |koefisien| pada fitur terstandardisasi.")
+
+        # Data uji didominasi Bali, jadi metrik gabungan perlu dipecah per region.
+        if os.path.exists(EVAL_REGION_CSV):
+            df_r = pd.read_csv(EVAL_REGION_CSV)
+            sub_r = df_r[(df_r["horizon_hours"] == h) & (df_r["method"] == method)]
+            if not sub_r.empty:
+                tbl = sub_r[["region", "test_rows", "test_rasio_tidak_sehat", "accuracy", "recall_tidak_sehat",
+                             "delta_accuracy_vs_persistence"]].sort_values("test_rows", ascending=False)
+                tbl.columns = ["Region", "Baris Uji", "Rasio Tidak Sehat", "Accuracy", "Recall Tidak Sehat",
+                               "Δ Accuracy vs Persistence"]
+                st.markdown(f"**Performa per region — {method}**")
+                st.dataframe(tbl.style.format({"Baris Uji": "{:,.0f}", "Rasio Tidak Sehat": "{:.1%}",
+                                               "Accuracy": "{:.4f}", "Recall Tidak Sehat": "{:.4f}",
+                                               "Δ Accuracy vs Persistence": "{:+.4f}"}),
+                             hide_index=True, width="stretch")
+                st.caption("Region dengan sedikit baris uji memiliki metrik yang kurang stabil.")
 
     # Skalabilitas: pakai hasil berulang (rata-rata ± std) bila ada, selain itu hasil satu kali run.
     if os.path.exists(SCAL_SUMMARY_CSV):
         df_s = pd.read_csv(SCAL_SUMMARY_CSV)
-        x, y, err = df_s["scale_pct"], df_s["time_mean_s"], df_s["time_std_s"]
+        x, y, err = df_s["scale_pct"], df_s["time_mean_s"], df_s["time_std_s"].fillna(0.0)
         title = f"Waktu Eksekusi LinearSVC per Skala Data (rata-rata ± std, {int(df_s['repeats'].iloc[0])} ulangan)"
     elif os.path.exists(SCALABILITY_CSV):
         df_s = pd.read_csv(SCALABILITY_CSV)
@@ -235,7 +260,7 @@ def render_detailed_evaluation():
                                error_y=dict(type="data", array=err) if err is not None else None,
                                text=[f"{int(n):,} baris" for n in df_s["rows"]], textposition="outside"))
         fig_s.update_yaxes(title_text="Waktu (detik)", range=[0, float((y + (err if err is not None else 0)).max()) * 1.3])
-        st.plotly_chart(style_fig(fig_s, title, height=300), use_container_width=True)
+        st.plotly_chart(style_fig(fig_s, title, height=300), width="stretch")
 
     # Sampel prediksi yang dibaca kembali dari MongoDB (Panduan 6.D), dengan fallback bila Mongo mati.
     with st.expander("Sampel prediksi LinearSVC dari MongoDB"):
@@ -243,7 +268,7 @@ def render_detailed_evaluation():
         if error:
             st.write(f"MongoDB tidak dapat diakses ({error}). Nyalakan cluster Docker untuk menampilkan data.")
         elif docs:
-            st.dataframe(pd.DataFrame(docs), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(docs), hide_index=True, width="stretch")
         else:
             st.write("Koleksi MongoDB kosong. Jalankan `mllib_pipeline.py --save-mongo` terlebih dahulu.")
 

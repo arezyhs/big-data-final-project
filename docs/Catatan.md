@@ -145,7 +145,7 @@ Pipeline dijalankan pada cluster Docker terisolasi (`docker-compose.yml`, networ
 | **50%** | 83.073 | 3.983 ± 0.962 | 0.8939 | 0.8922 |
 | **100%** | 165.667 | 7.067 ± 0.808 | 0.8946 | 0.8929 |
 
-Sumber: `data/processed/evaluation/scalability_summary.csv` (rata-rata 5 ulangan setelah warm-up JVM). Skala 25% justru lebih lambat dari 50% dan simpangan bakunya sekitar 1 detik, jadi pada cluster 1 worker ini waktu eksekusi didominasi *overhead* Spark, bukan jumlah data. Tabel ini tidak dipakai untuk klaim *speedup*. Accuracy dan F1 stabil di semua skala.
+Sumber: `data/processed/evaluation/scalability_summary.csv` (rata-rata 5 ulangan setelah warm-up JVM). Skala 25% justru lebih lambat dari 50% dan 100%. Pola ini konsisten (juga muncul pada run lokal), bukan noise acak: jumlah iterasi `LinearSVC` sama (30) di semua skala, dan urutan eksekusi tidak berpengaruh. Pada volume ini waktu eksekusi didominasi *overhead* Spark, bukan jumlah data. Tabel ini tidak dipakai untuk klaim *speedup*. Accuracy dan F1 stabil di semua skala.
 
 ### B. Perbandingan 4 Model Spark MLlib (100% Data, `t+1`)
 | Metode | Accuracy | F1 (weighted) | Precision *Tidak Sehat* | Recall *Tidak Sehat* | ROC-AUC | Δ Accuracy vs Persistence |
@@ -176,6 +176,12 @@ Jumlah baris valid per horizon: **t+1 = 165.667**, **t+3 = 164.644**, **t+6 = 16
 * **Waktu eksekusi.** Cluster hanya memakai satu worker (2 core, 2 GB) dan warm-up JVM dijalankan sebelum pengukuran. Metrik waktu adalah *wall-clock* pipeline pada lingkungan terbatas, bukan *strong scaling* ideal.
 * **Akurasi.** Target $t+1$ sangat berkorelasi dengan kondisi $t$, sehingga skor sekitar 0,89–0,90 sebagian besar mencerminkan *persistence* PM2.5, bukan bukti kausalitas.
 * **Embargo pada batas split.** Label baris jam $t$ berasal dari jam $t+h$, sehingga baris latih dalam $h$ jam terakhir sebelum batas split sebenarnya berlabel status di periode uji (0,04% data latih untuk $t+1$, 0,92% untuk $t+24$). Baris tersebut kini dibuang dari data latih (`time_based_split(..., horizon_hours=h)`). Tabel di atas masih berasal dari run sebelum embargo dan akan sedikit berubah setelah pipeline dijalankan ulang.
+* **Komposisi data uji.** Split kronologis menempatkan sekitar 4 November–2 Desember 2026 sebagai data uji. Sekitar 86% baris ujinya berasal dari stasiun Bali, Jabodetabek dan Sumatera masing-masing di bawah 6%, dan DIY & Jateng tidak ada sama sekali. Proporsi *Tidak Sehat* di data uji sekitar 27%, sedangkan di data latih 44%. Metrik gabungan karena itu lebih mencerminkan Bali pada bulan November; rincian per region ada di `data/processed/evaluation/evaluation_by_region.csv`.
+* **Batas split deterministik.** Cutoff 80% dihitung dengan kuantil eksak (`approxQuantile(..., 0.0)`). Sebelumnya toleransi 0,001 membuat cutoff bergeser hingga ±3 jam antar-run, sehingga `model_comparison.csv` (132.473 baris latih) dan `evaluation_detailed.csv` (132.422) memakai split yang sedikit berbeda.
+* **Ambang label.** 35,4 µg/m³ untuk PM2.5 adalah batas atas kategori *Moderate* US EPA, sedangkan 50 µg/m³ untuk PM10 adalah batas kategori *Baik* ISPU (padanan EPA-nya 154 µg/m³). Keduanya standar rata-rata 24 jam yang di sini diterapkan pada data per jam. Karena PM10 hanya terukur pada 0,41% baris, label praktis ditentukan oleh PM2.5.
+* **Stempel waktu.** Kolom `timestamp` berasal dari `period.datetimeTo` OpenAQ (akhir periode), sehingga rata-rata jam 00:00–01:00 tercatat sebagai pukul 01:00. Pola diurnal perlu dibaca dengan pergeseran ini.
+* **Nilai ekstrem tidak difilter.** Contohnya USU (680–767 µg/m³) dan lonjakan di stasiun Palembang pada September 2026 (hingga ~595 µg/m³). Nilai ini diperlakukan sebagai pengukuran valid karena tidak ada dasar untuk membedakan kejadian nyata (mis. asap kebakaran) dari galat sensor.
+* **Fitur efektif.** NO2, SO2, dan CO tidak tersedia, sedangkan PM10 dan O3 terukur di bawah 1% baris. Model karena itu hanya memakai PM2.5 (nilai, lag, selisih) dan fitur waktu, sehingga klasifikasinya pada praktiknya univariat. `hour_utc` dan `month_utc` dipakai sebagai angka linear (bukan siklik).
 
 ### E. Artefak Lokal Siap Pakai (Cadangan Non-HDFS)
 * **Notebook Interaktif:** `notebooks/AirQuality_BigData_Pipeline.ipynb`

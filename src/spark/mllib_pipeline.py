@@ -86,7 +86,12 @@ def parse_args():
         action="store_true",
         help="Lewati warm-up JVM (tidak disarankan jika metrik waktu ingin dibandingkan).",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    # Prediksi untuk MongoDB berasal dari uji skala atau --compare; tanpa keduanya tidak ada
+    # yang bisa disimpan (sebelumnya dilewati tanpa pesan).
+    if args.save_mongo and args.skip_scalability and not args.compare:
+        parser.error("--save-mongo membutuhkan uji skalabilitas atau --compare")
+    return args
 
 
 def evaluate_predictions(predictions) -> dict:
@@ -242,7 +247,9 @@ def time_based_split(df, train_ratio: float = 0.8, horizon_hours: int = 1):
     (embargo h jam) agar tidak ada informasi periode uji yang masuk ke data latih.
     """
     df_ts = df.withColumn("_ts_epoch", F.unix_timestamp("timestamp"))
-    cutoff = df_ts.approxQuantile("_ts_epoch", [train_ratio], 0.001)[0]
+    # relativeError=0 -> kuantil eksak. Dengan toleransi 0.001 cutoff bisa bergeser
+    # +-3 jam antar-run (tergantung partisi), sehingga tiap skrip memakai split berbeda.
+    cutoff = df_ts.approxQuantile("_ts_epoch", [train_ratio], 0.0)[0]
     train_end = cutoff - horizon_hours * 3600
     train_df = df_ts.filter(F.col("_ts_epoch") <= train_end).drop("_ts_epoch")
     test_df = df_ts.filter(F.col("_ts_epoch") > cutoff).drop("_ts_epoch")

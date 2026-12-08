@@ -13,11 +13,19 @@ from src.config import (
     LOCAL_QUALITY_REPORT,
     LOCAL_RAW_CSV,
     PROJECT_ROOT,
+    THRESHOLD_PM25,
 )
 from src.regions import assign_region, local_hour
 
 FIGURES_DIR = os.path.join(PROJECT_ROOT, "reports", "figures")
 EDA_DIR = os.path.join(LOCAL_PROCESSED_DIR, "eda")
+EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
+
+
+def score_ylim(values, pad: float = 1.5) -> tuple[float, float]:
+    """Batas sumbu skor (%) dari data, agar grafik tidak terpotong saat angka berubah."""
+    lo, hi = float(min(values)), float(max(values))
+    return max(0.0, lo - pad), min(100.0, hi + pad)
 
 
 def setup_style():
@@ -111,7 +119,8 @@ def plot_eda_spatial(out_dir: str) -> str:
 
     fig, ax = plt.subplots(figsize=(9.5, 5))
     bars = ax.barh(df_sp["location_name"], df_sp["avg_pm25"], color="#ef4444", alpha=0.88)
-    ax.axvline(35.4, color="#1e293b", linestyle="--", linewidth=1.2, label="Ambang Batas PM2.5 (35.4 µg/m³)")
+    ax.axvline(THRESHOLD_PM25, color="#1e293b", linestyle="--", linewidth=1.2,
+               label=f"Ambang Batas PM2.5 ({THRESHOLD_PM25} µg/m³)")
     ax.set_title("Top 10 Stasiun dengan Rata-Rata PM2.5 Tertinggi (Spark SQL)", fontweight="bold")
     ax.set_xlabel("Rata-Rata Konsentrasi PM2.5 (µg/m³)")
     ax.set_xlim(0, df_sp["avg_pm25"].max() * 1.15)
@@ -160,8 +169,21 @@ def plot_eda_diurnal(out_dir: str) -> str:
 
 
 def plot_scalability(out_dir: str) -> str:
-    """Gambar 4: Uji Skalabilitas LinearSVC (25%, 50%, 100%) - Metrik vs Waktu Eksekusi."""
-    df_sc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv"))
+    """Gambar 4: Uji Skalabilitas LinearSVC (25%, 50%, 100%) - Metrik vs Waktu Eksekusi.
+
+    Memakai rata-rata ± std dari uji berulang (scalability_summary.csv) bila tersedia,
+    sama dengan tabel di README; satu kali run (scalability_metrics.csv) sebagai cadangan.
+    """
+    summary_csv = os.path.join(EVAL_DIR, "scalability_summary.csv")
+    if os.path.exists(summary_csv):
+        df_sc = pd.read_csv(summary_csv).rename(columns={"time_mean_s": "execution_time_s"})
+        time_err = df_sc["time_std_s"].fillna(0.0)
+        repeats = int(df_sc["repeats"].iloc[0])
+        time_label = f"Waktu Eksekusi (s, rata-rata ± std, {repeats} ulangan)"
+    else:
+        df_sc = pd.read_csv(os.path.join(LOCAL_PROCESSED_DIR, "scalability_metrics.csv"))
+        time_err = pd.Series(0.0, index=df_sc.index)
+        time_label = "Execution Time (s, 1 kali run)"
 
     fig, ax1 = plt.subplots(figsize=(8.5, 4.5))
     x_labels = [f"{int(p)}%\n({int(r):,} baris)" for p, r in zip(df_sc["scale_pct"], df_sc["rows"])]
@@ -170,21 +192,26 @@ def plot_scalability(out_dir: str) -> str:
     l1 = ax1.plot(x, df_sc["accuracy"] * 100, marker="o", linewidth=2.2, color="#16a34a", label="Accuracy (%)")
     l2 = ax1.plot(x, df_sc["f1_score"] * 100, marker="s", linewidth=2.2, color="#2563eb", label="F1-Score (%)")
     ax1.set_ylabel("Skor Evaluasi (%)", fontweight="bold")
-    ax1.set_ylim(85, 92)
+    ax1.set_ylim(*score_ylim(pd.concat([df_sc["accuracy"], df_sc["f1_score"]]) * 100))
     ax1.set_xticks(list(x))
     ax1.set_xticklabels(x_labels)
 
     ax2 = ax1.twinx()
-    bars = ax2.bar(x, df_sc["execution_time_s"], width=0.32, alpha=0.25, color="#f97316", label="Execution Time (s)")
+    bars = ax2.bar(x, df_sc["execution_time_s"], width=0.32, alpha=0.25, color="#f97316", label=time_label,
+                   yerr=time_err, capsize=4, error_kw={"ecolor": "#c2410c", "alpha": 0.6})
     ax2.set_ylabel("Waktu Eksekusi (detik)", color="#c2410c", fontweight="bold")
-    ax2.set_ylim(0, df_sc["execution_time_s"].max() * 1.25)
+    top = (df_sc["execution_time_s"] + time_err).max()
+    ax2.set_ylim(0, top * 1.3)
 
+    # Label waktu di dasar batang agar tidak bertabrakan dengan garis skor.
     for i, t in enumerate(df_sc["execution_time_s"]):
-        ax2.text(i, t + 0.4, f"{t:.2f}s", ha="center", va="bottom", fontsize=8.5, color="#c2410c")
+        ax2.text(i, top * 0.03, f"{t:.2f}s", ha="center", va="bottom", fontsize=8.5, color="#c2410c",
+                 fontweight="bold")
 
     lines = l1 + l2 + [bars]
     labels = [l.get_label() for l in lines]
-    ax1.legend(lines, labels, loc="upper right")
+    fig.legend(lines, labels, loc="lower center", ncol=3, fontsize=8, frameon=False,
+               bbox_to_anchor=(0.5, -0.06))
     ax1.set_title("Uji Skalabilitas LinearSVC pada Spark MLlib (25%, 50%, 100%)", fontweight="bold")
 
     plt.tight_layout()
@@ -207,10 +234,22 @@ def plot_model_comparison(out_dir: str) -> str:
     b2 = axes[0].bar([i + w / 2 for i in x], df_mc["f1_score"] * 100, width=w, color="#14b8a6", label="F1-Score (%)")
     axes[0].set_title("Perbandingan Performa Klasifikasi (100% Data)", fontweight="bold")
     axes[0].set_ylabel("Skor (%)")
-    axes[0].set_ylim(84, 93)
+    scores = pd.concat([df_mc["accuracy"], df_mc["f1_score"]]) * 100
+    persistence = None
+    eval_csv = os.path.join(EVAL_DIR, "evaluation_detailed.csv")
+    if os.path.exists(eval_csv):
+        df_e = pd.read_csv(eval_csv)
+        base = df_e[(df_e["horizon_hours"] == 1) & (df_e["method"] == "Baseline: Persistence")]
+        if not base.empty:
+            persistence = float(base["accuracy"].iloc[0]) * 100
+            scores = pd.concat([scores, pd.Series([persistence])])
+    axes[0].set_ylim(*score_ylim(scores))
     axes[0].set_xticks(list(x))
     axes[0].set_xticklabels(df_mc["model"], rotation=15)
-    axes[0].legend()
+    if persistence is not None:
+        axes[0].axhline(persistence, color="#f59e0b", linestyle="--", linewidth=1.3,
+                        label=f"Baseline persistence ({persistence:.2f})")
+    axes[0].legend(loc="lower right", fontsize=8)
     for bar in list(b1) + list(b2):
         h = bar.get_height()
         axes[0].text(bar.get_x() + bar.get_width() / 2, h + 0.15, f"{h:.2f}", ha="center", va="bottom", fontsize=8)

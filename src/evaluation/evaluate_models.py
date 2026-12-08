@@ -16,6 +16,7 @@ Tanpa HDFS (membaca CSV bersih lokal):
 
 Output (data/processed/evaluation/):
     evaluation_detailed.csv   metrik lengkap per horizon & metode (termasuk 2 baseline)
+    evaluation_by_region.csv  confusion matrix & metrik per region (data uji didominasi Bali)
     feature_importance.csv    kontribusi fitur per model (horizon t+1)
     scalability_runs.csv      setiap ulangan uji skala LinearSVC
     scalability_summary.csv   rata-rata & standar deviasi per skala
@@ -48,6 +49,7 @@ from src.spark.mllib_pipeline import (
     time_based_split,
     warm_up,
 )
+from src.regions import assign_region
 from src.spark.utils import create_spark_session
 
 EVAL_DIR = os.path.join(LOCAL_PROCESSED_DIR, "evaluation")
@@ -74,6 +76,7 @@ def parse_args():
     parser.add_argument("--horizons", nargs="+", type=int, default=[1], help="Horizon prediksi (jam), default: 1.")
     parser.add_argument("--skip-models", action="store_true", help="Lewati evaluasi model & baseline.")
     parser.add_argument("--scalability-repeats", type=int, default=0, help="Jumlah ulangan uji skala (0 = lewati).")
+    parser.add_argument("--output-dir", default=EVAL_DIR, help="Folder output CSV lokal (default: data/processed/evaluation).")
     parser.add_argument("--fractions", nargs="+", type=float, default=[0.25, 0.50, 1.00])
     return parser.parse_args()
 
@@ -150,13 +153,43 @@ def extract_importance(name: str, model, feature_cols: list[str]) -> list[dict]:
     ]
 
 
+def add_region(df):
+    """Tambah kolom region (dari nama stasiun, lihat src/regions.py) lewat broadcast join."""
+    names = [r["location_name"] for r in df.select("location_name").distinct().collect()]
+    mapping = df.sparkSession.createDataFrame(
+        [(n, assign_region(n)) for n in names], "location_name string, region string"
+    )
+    return df.join(F.broadcast(mapping), on="location_name", how="left")
+
+
+def evaluate_by_region(preds) -> list[dict]:
+    """Confusion matrix & metrik per region. Data uji didominasi satu region, sehingga
+    metrik gabungan bisa menyembunyikan performa yang jauh berbeda di region lain."""
+    counts: dict[str, dict] = {}
+    for r in preds.groupBy("region", "label", "prediction").count().collect():
+        counts.setdefault(r["region"], {})[(int(r["label"]), int(r["prediction"]))] = r["count"]
+    rows = []
+    for region, c in sorted(counts.items()):
+        tn, fp = c.get((0, 0), 0), c.get((0, 1), 0)
+        fn, tp = c.get((1, 0), 0), c.get((1, 1), 0)
+        n = tn + fp + fn + tp
+        rows.append({
+            "region": region,
+            "test_rows": n,
+            "test_rasio_tidak_sehat": (fn + tp) / n if n else 0.0,
+            "tn": tn, "fp": fp, "fn": fn, "tp": tp,
+            **metrics_from_confusion(tn, fp, fn, tp),
+        })
+    return rows
+
+
 def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: list[int],
                          base_source: str = "basis fitur"):
-    rows, importance_rows = [], []
+    rows, importance_rows, region_rows = [], [], []
     for h in sorted(horizons):
         df_h = make_horizon_df(df_clean, df_base, h).cache()
         train_df, test_df = time_based_split(df_h, train_ratio=0.8, horizon_hours=h)
-        train_df, test_df = train_df.cache(), test_df.cache()
+        train_df, test_df = train_df.cache(), add_region(test_df).cache()
         n_train, n_test = train_df.count(), test_df.count()
         common = {
             "horizon_hours": h,
@@ -172,6 +205,8 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
         persist = test_df.withColumn("prediction", F.col("is_unhealthy_t").cast("double"))
         rows.append({**common, "method": "Baseline: Persistence", "jenis": "baseline", "execution_time_s": 0.0,
                      **evaluate(persist, "prediction")})
+        region_rows += [{"horizon_hours": h, "method": "Baseline: Persistence", **r}
+                        for r in evaluate_by_region(persist)]
 
         # Baseline 2 — Mayoritas: selalu tebak kelas terbanyak di data latih.
         majority = float(round(common["train_rasio_tidak_sehat"]))
@@ -192,6 +227,7 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
             row = {**common, "method": name, "jenis": "model", "execution_time_s": elapsed, **evaluate(preds, "score")}
             rows.append(row)
             print({k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()})
+            region_rows += [{"horizon_hours": h, "method": name, **r} for r in evaluate_by_region(preds)]
             if h == 1:
                 importance_rows += extract_importance(name, model, feature_cols)
             preds.unpersist()
@@ -205,7 +241,15 @@ def run_model_evaluation(df_clean, df_base, feature_cols: list[str], horizons: l
     base = df_rows[df_rows["method"] == "Baseline: Persistence"].set_index("horizon_hours")
     for col in ["accuracy", "f1_weighted", "recall_tidak_sehat"]:
         df_rows[f"delta_{col}_vs_persistence"] = df_rows[col] - df_rows["horizon_hours"].map(base[col])
-    return df_rows, pd.DataFrame(importance_rows)
+
+    df_region = pd.DataFrame(region_rows)
+    if not df_region.empty:
+        base_r = df_region[df_region["method"] == "Baseline: Persistence"].set_index(["horizon_hours", "region"])
+        key = pd.MultiIndex.from_frame(df_region[["horizon_hours", "region"]])
+        df_region["delta_accuracy_vs_persistence"] = (
+            df_region["accuracy"].values - base_r["accuracy"].reindex(key).values
+        )
+    return df_rows, pd.DataFrame(importance_rows), df_region
 
 
 def run_repeated_scalability(df_clean, feature_cols: list[str], fractions: list[float], repeats: int):
@@ -243,9 +287,9 @@ def run_repeated_scalability(df_clean, feature_cols: list[str], fractions: list[
     return df_runs, summary
 
 
-def save(spark, df: pd.DataFrame, name: str, to_hdfs: bool):
-    os.makedirs(EVAL_DIR, exist_ok=True)
-    path = os.path.join(EVAL_DIR, f"{name}.csv")
+def save(spark, df: pd.DataFrame, name: str, to_hdfs: bool, out_dir: str = EVAL_DIR):
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f"{name}.csv")
     df.round(6).to_csv(path, index=False)
     print(f"Tersimpan: {path}")
     if to_hdfs and not df.empty:
@@ -311,11 +355,14 @@ def main():
                 df_base = df_base.cache()
             else:
                 df_base, base_source = df_clean, "dataset bersih t+1"
-            detailed, importance = run_model_evaluation(
+            # Warm-up agar execution_time_s model pertama tidak memuat overhead startup JVM.
+            warm_up(df_clean, feature_cols)
+            detailed, importance, by_region = run_model_evaluation(
                 df_clean, df_base, feature_cols, args.horizons, base_source
             )
-            save(spark, detailed, "evaluation_detailed", to_hdfs)
-            save(spark, importance, "feature_importance", to_hdfs)
+            save(spark, detailed, "evaluation_detailed", to_hdfs, args.output_dir)
+            save(spark, importance, "feature_importance", to_hdfs, args.output_dir)
+            save(spark, by_region, "evaluation_by_region", to_hdfs, args.output_dir)
             cols = ["horizon_hours", "method", "accuracy", "f1_weighted", "recall_tidak_sehat", "roc_auc",
                     "delta_accuracy_vs_persistence"]
             print("\n=== RINGKASAN EVALUASI ===")
@@ -323,8 +370,8 @@ def main():
 
         if args.scalability_repeats > 0:
             runs, summary = run_repeated_scalability(df_clean, feature_cols, args.fractions, args.scalability_repeats)
-            save(spark, runs, "scalability_runs", to_hdfs)
-            save(spark, summary, "scalability_summary", to_hdfs)
+            save(spark, runs, "scalability_runs", to_hdfs, args.output_dir)
+            save(spark, summary, "scalability_summary", to_hdfs, args.output_dir)
             print("\n=== RINGKASAN SKALABILITAS BERULANG ===")
             print(summary.round(3).to_string(index=False))
     finally:
