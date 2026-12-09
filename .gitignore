@@ -8,14 +8,17 @@ __pycache__/
 .venv/
 venv/
 
-# Large datasets & local outputs
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+# Large datasets & outputs
+data/raw/*.csv
+data/raw/*.parquet
+# Checkpoint ingestion selalu berpasangan dengan openaq_raw.csv (yang tidak di-commit)
+data/raw/*.done_sensors.txt
+data/processed/*.csv
+!data/processed/air_quality_clean.csv
 !data/processed/data_quality_report.csv
 !data/processed/feature_quality.csv
-data/processed/eda/
+data/processed/*.json
+data/processed/*.parquet
 *.log
 
 # Temporary assets (PDF font embedding)
@@ -26,19 +29,7 @@ spark-warehouse/
 metastore_db/
 derby.log
 
-# Local manuscript working files
-docs/manuscript_malcom_draft*.md
-docs/reference_usage_map.md
-
-# Local literature, course documents, and journal templates
-docs/*.pdf
-docs/template/
-
-# Generated charts and manuscript figures
-reports/figures/
-reports/manuscript_figures/
-
-# Local notebooks and exported analysis artifacts
+# Notebook temporary checkpoints
 *.html
 *.ipynb_checkpoints/
 
