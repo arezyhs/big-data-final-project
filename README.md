@@ -78,13 +78,7 @@ Horizon 24 jam berarti nilai satu pengamatan per jam yang tercatat tepat 24 jam 
 - World Health Organization. (2021). *WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide*. [https://www.who.int/publications/i/item/9789240034228](https://www.who.int/publications/i/item/9789240034228)
 - OpenAQ. *API v3 Measurements resource* (definisi `/hours` sebagai rerata per jam) dan *Frequently Asked Questions* (keragaman sumber dan perizinan data). [Measurements](https://docs.openaq.org/resources/measurements); [FAQ](https://docs.openaq.org/about/faq); [Data policy](https://docs.openaq.org/docs/data-policy). Diakses 9 Desember 2026.
 
-## Penilaian kesiapan naskah (sementara)
-
-**Status: belum siap dikirim sebagai artikel SINTA 3; SINTA 4 pun masih perlu revisi substansial.** Run terbaru sudah mencakup temporal split tengah dan akhir serta moving-block bootstrap. Skill MAE Random Forest relatif terhadap persistence berada sekitar 3,9–24,1%, bergantung horizon dan periode, dengan temporal-block CI yang umumnya tetap positif. Temuan ini tetap hasil pada satu snapshot, bukan external validation. CI tersebut conditional on evaluated stations and test dates, bukan confidence interval nasional. Validasi sensor terhadap monitor referensi belum tersedia. Metadata lokasi/lisensi saat query sudah diarsipkan, tetapi `sensor_id` tidak ada di CSV sehingga sensor historis per observasi belum diketahui; tanggal download tidak diketahui dan raw snapshot tidak ada di Git. Literature mapping belum systematic review. Draft manuscript MALCOM sudah tersedia di `docs/manuscript_malcom_draft.md`, tetapi masih memerlukan author information, final citation verification, formatting ke Word template, dan review substansi.
-
-Keputusan saat ini: proyek masih hasil empiris awal, bukan naskah siap submit. Metadata lokasi/lisensi saat query sudah diarsipkan, tetapi historical provenance dan kewajiban atribusi sumber masih perlu dikonfirmasi. Run temporal dan moving-block bootstrap sudah selesai. Tanggal download snapshot tidak dapat dipastikan dari berkas lokal. Berikutnya: verifikasi sitasi dan dokumentasikan literature search, pertimbangkan external period serta validasi referensi, lalu susun full manuscript. Status akreditasi perlu dicek ulang di SINTA/ARJUNA saat pengiriman.
-
-### Kandidat jurnal untuk ditinjau, bukan rekomendasi submit sekarang
+### Kandidat jurnal untuk ditinjau
 
 | Prioritas awal | Alasan kecocokan | Hal yang wajib dicek ulang |
 |---|---|---|
