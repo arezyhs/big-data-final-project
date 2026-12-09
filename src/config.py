@@ -9,7 +9,7 @@ load_dotenv()
 OPENAQ_API_KEY = os.getenv("OPENAQ_API_KEY", "")
 OPENAQ_BASE_URL = "https://api.openaq.org/v3"
 
-# Parameter polutan utama sesuai Catatan.md
+# Parameter polutan utama
 TARGET_PARAMETERS = ["pm25", "pm10", "no2", "so2", "co", "o3"]
 
 # Cakupan geografis: Indonesia ('ID') sebagai default, ASEAN sebagai fallback skala data

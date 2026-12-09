@@ -58,9 +58,7 @@ Penelitian PM2.5 di Indonesia sudah mencakup beberapa pendekatan dan skala. Safi
 | Khati & Khati (2026, preprint belum ditelaah sejawat) | Data PM2.5 per jam dari dua sensor OpenAQ di Kathmandu; horizon 1–24 jam, persistence dan diurnal persistence | Sangat dekat pada penggunaan OpenAQ dan persistence. Berbeda pada wilayah, dua sensor saja, serta fokusnya pada prakiraan perubahan dan SHAP; bukan pembagian stasiun-uji dari model latih. Studi ini juga menunjukkan baseline diurnal dapat menjadi pembanding kuat pada horizon tertentu. |
 | Shukla & Goel (2026) | Data per jam dari 12 stasiun Beijing; 1–24 jam; persistence, LSTM dan graph model; lima seed | Sudah menggabungkan multi-horizon, persistence, banyak stasiun, dan variasi seed. Karena itu kombinasi desain tersebut sendiri bukan kebaruan. Fokus artikel ini perlu dibatasi pada evaluasi komparatif data OpenAQ Indonesia dan pengujian lokasi baru. |
 
-Dengan demikian, celah yang layak diuji bukan klaim bahwa prediksi PM2.5, penggunaan OpenAQ, baseline persistence, multi-horizon, atau evaluasi multi-stasiun belum pernah dilakukan. Fokus pembeda sementara adalah evaluasi data OpenAQ Indonesia dengan pengujian stasiun terpisah dan perbandingan skill menurut horizon. Hasil lima-fold memberi bukti awal yang lebih lengkap, tetapi tidak memperkenalkan metode baru dan belum membenarkan generalisasi luas di luar lokasi yang diuji.
-
-Telaah di atas adalah pemetaan awal, bukan systematic review: strategi pencarian dan seleksi studi belum mengikuti protokol PRISMA, dan belum mencakup seluruh literatur Indonesia/Asia. Untuk naskah jurnal, pencarian perlu diulang dengan rentang tahun, basis data, kata kunci, dan kriteria inklusi yang dicatat; terutama untuk mencari studi OpenAQ multi-lokasi atau transfer lintas stasiun lain. Ringkasan studi ditautkan ke halaman penerbit atau repositori preprint dan tidak dimaksudkan sebagai perbandingan skor langsung karena dataset, target, metrik, dan skema uji berbeda.
+Dengan demikian, fokus penelitian ini adalah evaluasi empiris data OpenAQ Indonesia dengan pengujian stasiun terpisah dan perbandingan skill menurut horizon. Hasil lima-fold memberi bukti awal mengenai generalisasi antarstasiun, tetapi belum membenarkan generalisasi luas di luar lokasi yang diuji.
 
 ### Keterbatasan pengukuran dan interpretasi
 
@@ -77,18 +75,6 @@ Horizon 24 jam berarti nilai satu pengamatan per jam yang tercatat tepat 24 jam 
 - Shukla, S., & Goel, G. (2026). “Does a Station Graph Help? Multi-Horizon PM2.5 Forecasting at Twelve Beijing Monitoring Stations.” *International Journal of Computer Sciences and Engineering*, 14(11), 27–37. [https://doi.org/10.26438/ijcse.v14i11.7606](https://doi.org/10.26438/ijcse.v14i11.7606)
 - World Health Organization. (2021). *WHO global air quality guidelines: particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide*. [https://www.who.int/publications/i/item/9789240034228](https://www.who.int/publications/i/item/9789240034228)
 - OpenAQ. *API v3 Measurements resource* (definisi `/hours` sebagai rerata per jam) dan *Frequently Asked Questions* (keragaman sumber dan perizinan data). [Measurements](https://docs.openaq.org/resources/measurements); [FAQ](https://docs.openaq.org/about/faq); [Data policy](https://docs.openaq.org/docs/data-policy). Diakses 9 Desember 2026.
-
-### Kandidat jurnal untuk ditinjau
-
-| Prioritas awal | Alasan kecocokan | Hal yang wajib dicek ulang |
-|---|---|---|
-| [JuTISI](https://sinta.kemdiktisaintek.go.id/journals/profile/3410) — profil SINTA menampilkan SINTA 3 saat diperiksa | Scope resmi mencakup *machine learning*, *data analytics*, dan *data mining*. Pedoman meminta format IMRAD, abstrak Indonesia/Inggris maks. 250 kata, setidaknya 12 referensi dengan 50% artikel jurnal dan publikasi 10 tahun terakhir, serta panjang 3.500–7.500 kata. Ini tampak paling sesuai untuk versi ilmu komputer/informatika bila kontribusi empiris dan metodologi diperkuat. | Peringkat aktif pada saat submit, template/aturan terbaru, jumlah referensi dan APC/biaya. Halaman pedoman menyatakan naskah harus mengikuti template dan double-blind review. |
-| [Indonesian Journal of Artificial Intelligence and Data Mining](https://sinta.kemdiktisaintek.go.id/journals/profile/6365) — profil SINTA menampilkan SINTA 3 saat diperiksa | Scope resmi mencakup predictive analytics dan aplikasi lingkungan; topik cocok secara bidang. | Jurnal secara khusus mendorong metodologi inovatif/model komputasi cerdas. Karena studi ini tidak mengusulkan model baru, kecocokan aktual lebih lemah daripada JuTISI kecuali kontribusi analisis/reproducibility ditingkatkan. Pedoman, status saat submit, serta persyaratan gambar/biografi penulis juga perlu diperiksa. |
-| [JIKO (Jurnal Informatika dan Komputer)](https://sinta.kemdiktisaintek.go.id/journals/profile/103) — profil SINTA menampilkan SINTA 4 saat diperiksa | Alternatif lebih rendah peringkat dengan artikel machine learning/regresi pada daftar terbitan terkini. | Scope dan pedoman resmi terkini, status SINTA, kualitas kebaruan yang diminta, serta biaya dan jadwal. |
-
-Peringkat di atas adalah hasil pengecekan profil SINTA yang tersedia pada **9 Desember 2026**, bukan jaminan bahwa status atau periode akreditasi tetap sama ketika naskah dikirim. Ini juga bukan penilaian peluang diterima. JuTISI merupakan kandidat target SINTA 3 yang paling jelas dari sisi scope yang berhasil diverifikasi; namun artikel ini masih perlu diperkuat sebelum layak dipertimbangkan untuk jurnal tersebut.
-
-Rujukan pemeriksaan target: [profil JuTISI di SINTA](https://sinta.kemdiktisaintek.go.id/journals/profile/3410), [scope JuTISI](https://journal.maranatha.edu/index.php/jutisi/focusandscope), [pedoman JuTISI](https://journal.maranatha.edu/index.php/jutisi/panduan_penulisan), [profil IJAIDM di SINTA](https://sinta.kemdiktisaintek.go.id/journals/profile/6365), [scope IJAIDM](https://ejournal.uin-suska.ac.id/index.php/IJAIDM/focus-and-scope), [pedoman IJAIDM](https://ejournal.uin-suska.ac.id/index.php/IJAIDM/guideline-author), dan [profil JIKO di SINTA](https://sinta.kemdiktisaintek.go.id/journals/profile/103). Diakses 9 Desember 2026.
 
 ## Menjalankan pipeline
 
@@ -125,9 +111,7 @@ docker exec kelompok8-spark-master /opt/spark/bin/spark-submit --master spark://
 
 Hasil metrik tiap horizon dan fold lokasi tersimpan di `data/processed/pm25_regression_metrics.csv`. Ringkasan fold disimpan di `data/processed/pm25_regression_station_fold_summary.csv` dan `data/processed/pm25_regression_diurnal_fold_summary.csv`; cakupan stasiun tiap fold dicatat di `data/processed/pm25_regression_split.json`. Grafik EDA dapat dibuat dengan `python src/visualization/06_generate_charts.py`, sedangkan dashboard eksplorasi data dijalankan dengan `streamlit run src/dashboard/07_dashboard.py`.
 
-Pipeline proyek memakai Docker Compose untuk menjalankan Hadoop dan Spark. HDFS menyimpan input mentah; Spark mengubah, membersihkan, dan menganalisis data lalu melatih model melalui MLlib. Teknologi tersebut mendukung alur pemrosesan dan replikasi proyek, tetapi tidak menjadi novelty dengan sendirinya. Kami tidak mengklaim dataset telah berskala big data atau Spark lebih cepat tanpa pengujian khusus.
-
-Eksperimen klasifikasi ISPU/LinearSVC dan output evaluasi lamanya telah dikeluarkan dari workspace karena tidak digunakan dalam research path maupun manuscript utama. Fungsi ISPU yang masih ada di preprocessing hanya digunakan untuk EDA/label kualitas udara, bukan sebagai hasil utama manuscript regresi.
+Pipeline proyek memakai Docker Compose untuk menjalankan Hadoop dan Spark. HDFS menyimpan input mentah; Spark mengubah, membersihkan, dan menganalisis data lalu melatih model melalui MLlib.
 
 ## Susunan berkas
 

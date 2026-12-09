@@ -427,7 +427,7 @@ def main():
         )
         print(f"Basis fitur multi-horizon lokal tersimpan di: {LOCAL_BASE_CSV}")
 
-        # Laporan kualitas data untuk dokumentasi dan artikel.
+        # Laporan kualitas data.
         report_rows = build_data_quality_report(df_raw, df_clean, df_labeled)
         report_df = spark.createDataFrame(report_rows)
         report_local_path = os.path.join(LOCAL_PROCESSED_DIR, "data_quality_report.csv")

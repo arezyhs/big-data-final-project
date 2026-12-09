@@ -1,8 +1,4 @@
-# Draf Manuscript — MALCOM (Versi Bahasa Indonesia)
-
-> **Status:** working draft, belum siap submit. Dokumen ini merupakan versi bahasa Indonesia dari draft manuscript MALCOM. Struktur, angka hasil, tabel, gambar, dan urutan referensi harus konsisten dengan `docs/manuscript_malcom_draft.md`.
->
-> **Placeholder yang masih wajib diisi:** biografi author, foto author, acknowledgments bila diperlukan, final reference verification, dan pemeriksaan akhir format Word. Nama author, affiliation, corresponding author, dan email sudah diisi berdasarkan informasi kelompok.
+# Prediksi PM2.5 Antarstasiun di Indonesia Menggunakan Data Per Jam OpenAQ
 
 ## Judul Bahasa Indonesia
 
@@ -122,7 +118,7 @@ Temporal cutoff dan horizon embargo
         Temporal-block bootstrap
 ```
 
-Ilustrasi alur tersedia pada `reports/manuscript_figures/figure1_research_workflow.png`. Pada versi Word, caption ditempatkan di bawah gambar sesuai template MALCOM.
+Ilustrasi alur tersedia pada `reports/manuscript_figures/figure1_research_workflow.png`.
 
 ## 3. HASIL DAN PEMBAHASAN
 
@@ -209,13 +205,7 @@ Penelitian ini mengevaluasi regresi PM2.5 per jam pada horizon 1, 3, 6, dan 24 j
 
 Kontribusi penelitian ini adalah perbandingan empiris dan rancangan evaluasi, bukan algoritma forecasting baru. Hasil harus ditafsirkan sebagai bukti untuk snapshot dan stasiun yang memenuhi syarat yang digunakan, bukan sebagai klaim tentang performa forecasting kualitas udara nasional. Penelitian selanjutnya perlu mempertahankan provenance pada tingkat sensor, menambahkan periode pengujian yang dikumpulkan secara independen, dan melakukan validasi menggunakan reference monitor yang terdokumentasi dengan baik atau informasi kualitas dari masing-masing penyedia data.
 
-## ACKNOWLEDGMENTS
-
-**[Diisi hanya jika terdapat institusi atau funding agency yang secara langsung mendukung penelitian ini.]**
-
 ## REFERENSI
-
-Urutan dan metadata referensi sama dengan versi English. Peta penggunaan setiap referensi tersedia pada `docs/reference_usage_map.md`.
 
 [1] M. R. Giordano, C. Malings, S. N. Pandis, A. A. Presto, V. F. McNeill, D. M. Westervelt, M. Beekmann, and R. Subramanian, “From low-cost sensors to high-quality data: A summary of challenges and best practices for effectively calibrating low-cost particulate matter mass sensors,” *Journal of Aerosol Science*, vol. 158, Art. no. 105833, 2021, doi: 10.1016/j.jaerosci.2021.105833.
 
@@ -233,7 +223,7 @@ Urutan dan metadata referensi sama dengan versi English. Peta penggunaan setiap 
 
 [8] A. Kar, M. Ahmed, A. A. May, and H. T. K. Le, “High spatio-resolusi waktu predictions of PM2.5 using low-cost sensor data,” *Atmospheric Environment*, vol. 326, Art. no. 120486, 2024, doi: 10.1016/j.atmosenv.2024.120486.
 
-[9] OpenAQ, “Measurements,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/hasil pengukuran. [Accessed: Dec. 9, 2026].
+[9] OpenAQ, “Measurements,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/measurements. [Accessed: Dec. 9, 2026].
 
 [10] OpenAQ, “Frequently Asked Questions,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/about/faq. [Accessed: Dec. 9, 2026].
 
@@ -243,37 +233,4 @@ Urutan dan metadata referensi sama dengan versi English. Peta penggunaan setiap 
 
 [13] Ł. Sroka, “Applying block bootstrap methods in silver prices forecasting,” *Econometrics. Ekonometria. Advances in Applied Data Analysis*, vol. 26, no. 2, 2022, doi: 10.15611/eada.2022.2.02.
 
-## AUTHOR BIBLIOGRAPHY
 
-### Akbar Rezy Hanara Setiyawan
-
-**[Insert author photo.]**  
-NIM: 23051204335. [Tuliskan biography singkat yang mencakup affiliation, research interests, dan relevant experience.]
-
-### Erkhamuddin Abadan
-
-**[Insert author photo.]**  
-NIM: 23051204333. [Tuliskan biography singkat yang mencakup affiliation, research interests, dan relevant experience.]
-
-### Sakti Maulana Hidayatullah
-
-**[Insert author photo.]**  
-NIM: 23051204322. [Tuliskan biography singkat yang mencakup affiliation, research interests, dan relevant experience.]
-
-### Rizqi Sabililhaq
-
-**[Insert author photo.]**  
-NIM: 23051204345. [Tuliskan biography singkat yang mencakup affiliation, research interests, dan relevant experience.]
-
-## Checklist Pengumpulan
-
-- [x] Nama author dan NIM dicatat.
-- [x] Affiliation, corresponding author, dan email diisi.
-- [x] Struktur versi Indonesia disamakan dengan versi English.
-- [x] Gambar workflow, MAE skill, dan temporal-block bootstrap disiapkan dari hasil eksperimen yang tersimpan.
-- [ ] Mengisi biografi author dan foto author.
-- [ ] Mengubah tabel ke format Word MALCOM.
-- [ ] Melakukan final verification seluruh citation dan reference melalui publisher/DOI record.
-- [ ] Menambahkan original-provider attribution sesuai OpenAQ metadata dan source terms.
-- [ ] Memeriksa panjang manuscript 6–11 halaman setelah format Word.
-- [ ] Melengkapi dan menandatangani `Publication Ethics Statement.docx` setelah seluruh author menyetujuinya.

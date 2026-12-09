@@ -1,4 +1,4 @@
-"""Opsional: Penyimpanan & pembacaan ringkasan hasil prediksi ke MongoDB (Panduan 6.D)."""
+"""Opsional: Penyimpanan & pembacaan ringkasan hasil prediksi ke MongoDB."""
 
 from __future__ import annotations
 

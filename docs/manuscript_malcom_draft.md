@@ -1,8 +1,4 @@
-# Draft Manuscript — MALCOM
-
-> **Status:** working draft, belum siap submit. Dokumen ini mengikuti struktur New MALCOM Template, tetapi belum menggantikan file `.docx` resmi. Untuk scope manuscript, eksperimen klasifikasi ISPU/LinearSVC dan artefak `*_seed_summary.csv` tidak digunakan sebagai hasil penelitian utama.
->
-> **Placeholder yang masih wajib diisi:** affiliation, corresponding email, acknowledgments, author bibliography, foto author, tanggal submission, dan final reference verification. NIM dicatat pada submission metadata, tetapi biasanya tidak ditampilkan pada article manuscript kecuali diminta oleh dosen/journal.
+# Cross-Station PM2.5 Forecasting in Indonesia Using OpenAQ Hourly Data
 
 ## English Title
 
@@ -11,8 +7,6 @@
 ## Judul Bahasa Indonesia
 
 **Prediksi PM2.5 Antarstasiun di Indonesia Menggunakan Data Per Jam OpenAQ**
-
-> Kedua title terdiri dari kurang dari 14 kata. Title ini sengaja tidak mengklaim algoritma baru atau generalisasi nasional.
 
 ## Authors and Affiliations
 
@@ -123,7 +117,7 @@ Temporal cutoff and horizon embargo
             Temporal-block bootstrap
 ```
 
-**Figure 1. Research workflow.** The final Word version should place the generated workflow illustration below this caption, using `reports/manuscript_figures/figure1_research_workflow.png`.
+**Figure 1. Research workflow.**
 
 ![Research workflow](../reports/manuscript_figures/figure1_research_workflow.png)
 
@@ -160,7 +154,7 @@ The raw snapshot contains 83 locations and 175,586 PM2.5 rows. Preprocessing ret
 
 Random Forest improves over persistence at every horizon in the held-out-station evaluation. The largest average improvement occurs at six hours, followed by three hours. The one-hour improvement is small, although all five fold-level point estimates are positive. The 24-hour improvement is also positive but less consistent according to the station-level interval check.
 
-**Figure 2. MAE skill by horizon.** The figure compares the held-out-station and two temporal evaluations; it is generated from `pm25_regression_metrics.csv` and should be placed after Table 2 in the Word manuscript.
+**Figure 2. MAE skill by horizon.** The figure compares the held-out-station and two temporal evaluations generated from `pm25_regression_metrics.csv`.
 
 ![MAE skill by horizon](../reports/manuscript_figures/figure2_mae_skill_by_horizon.png)
 
@@ -216,13 +210,7 @@ This study evaluated hourly PM2.5 regression at 1-, 3-, 6-, and 24-hour horizons
 
 The contribution is an empirical comparison and evaluation design, not a new forecasting algorithm. The results should be interpreted as evidence for this snapshot and its eligible stations, not as a claim about national air-quality forecasting performance. Future work should preserve sensor-level provenance, add an independently collected test period, and validate predictions against appropriately documented reference monitors or provider-specific quality information.
 
-## ACKNOWLEDGMENTS
-
-**[Complete only if an institution or funding agency directly supported this work.]**
-
 ## REFERENCES
-
-> The scholarly references below were selected from 2021–2024, with DOI and openly accessible full text. OpenAQ documentation is listed separately because it is the primary data-source documentation and does not use a DOI. The citation-to-location map is in `docs/reference_usage_map.md`.
 
 [1] M. R. Giordano, C. Malings, S. N. Pandis, A. A. Presto, V. F. McNeill, D. M. Westervelt, M. Beekmann, and R. Subramanian, “From low-cost sensors to high-quality data: A summary of challenges and best practices for effectively calibrating low-cost particulate matter mass sensors,” *Journal of Aerosol Science*, vol. 158, Art. no. 105833, 2021, doi: 10.1016/j.jaerosci.2021.105833.
 
@@ -249,40 +237,3 @@ The contribution is an empirical comparison and evaluation design, not a new for
 [10] OpenAQ, “Frequently Asked Questions,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/about/faq. [Accessed: Dec. 9, 2026].
 
 [11] OpenAQ, “Licenses,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/licenses. [Accessed: Dec. 9, 2026].
-
-
-## AUTHOR BIBLIOGRAPHY
-
-### Akbar Rezy Hanara Setiyawan
-
-**[Insert author photo.]**  
-NIM: 23051204335. [Write a brief biography covering affiliation, research interests, and relevant experience.]
-
-### Erkhamuddin Abadan
-
-**[Insert author photo.]**  
-NIM: 23051204333. [Write a brief biography covering affiliation, research interests, and relevant experience.]
-
-### Sakti Maulana Hidayatullah
-
-**[Insert author photo.]**  
-NIM: 23051204322. [Write a brief biography covering affiliation, research interests, and relevant experience.]
-
-### Rizqi Sabililhaq
-
-**[Insert author photo.]**  
-NIM: 23051204345. [Write a brief biography covering affiliation, research interests, and relevant experience.]
-
-## Submission Checklist
-
-- [x] Replace author names and record NIMs.
-- [x] Replace affiliation and corresponding author email.
-- [ ] Replace author biography and photo placeholders.
-- [x] Generate workflow, MAE-skill, and temporal-bootstrap figures from stored results; place them in Word with captions below.
-- [ ] Convert tables to the MALCOM Word format; keep table title above each table.
-- [ ] Verify every citation and reference using the publisher/DOI record.
-- [ ] Add original-provider attribution required by OpenAQ metadata and source terms.
-- [ ] Confirm whether an Acknowledgments section is needed.
-- [ ] Check manuscript length is 6–11 pages after Word formatting.
-- [ ] Complete and sign `Publication Ethics Statement.docx` only after all authors approve it.
-- [ ] Check the current MALCOM template, scope, fees, and submission status before submission.

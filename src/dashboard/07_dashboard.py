@@ -28,7 +28,7 @@ def load_clean():
     return df
 
 def main():
-    st.title("Kualitas Udara Indonesia ? Kelompok 3")
+    st.title("Kualitas Udara Indonesia - Kelompok 3")
     st.caption("Proyek Akhir Big Data UNESA | OpenAQ -> HDFS -> Spark SQL -> Spark MLlib")
     if not os.path.exists(CLEAN):
         st.error(f"CSV hasil preprocessing belum tersedia: {CLEAN}")
@@ -48,8 +48,7 @@ def main():
     st.plotly_chart(fig,use_container_width=True)
     st.info(
         "Dashboard ini digunakan untuk eksplorasi data PM2.5. Hasil utama penelitian "
-        "regression tersedia pada data/processed/pm25_regression_metrics.csv dan "
-        "didokumentasikan di README serta manuscript draft."
+        "regresi tersedia pada data/processed/pm25_regression_metrics.csv."
     )
 
 if __name__ == "__main__":
