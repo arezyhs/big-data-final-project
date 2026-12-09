@@ -2,7 +2,7 @@
 
 > **Status:** working draft, belum siap submit. Dokumen ini mengikuti struktur New MALCOM Template, tetapi belum menggantikan file `.docx` resmi. Untuk scope manuscript, eksperimen klasifikasi ISPU/LinearSVC dan artefak `*_seed_summary.csv` tidak digunakan sebagai hasil penelitian utama.
 >
-> **Placeholder yang wajib diisi:** nama seluruh author, affiliation, corresponding email, acknowledgments, author bibliography, foto author, tanggal submission, dan final reference verification.
+> **Placeholder yang masih wajib diisi:** affiliation, corresponding email, acknowledgments, author bibliography, foto author, tanggal submission, dan final reference verification. NIM dicatat pada submission metadata, tetapi biasanya tidak ditampilkan pada article manuscript kecuali diminta oleh dosen/journal.
 
 ## English Title
 
@@ -16,12 +16,12 @@
 
 ## Authors and Affiliations
 
-**[Author 1]¹**, **[Author 2]¹**, **[Author 3]¹**, **[Author 4]¹**
+**Akbar Rezy Hanara Setiyawan¹**, **Erkhamuddin Abadan¹**, **Sakti Maulana Hidayatullah¹**, **Rizqi Sabililhaq¹**
 
-¹[Department], [Faculty/University], Indonesia
+¹Department of Informatics, Faculty of Engineering, Universitas Negeri Surabaya, Surabaya, Indonesia
 
-**Corresponding author:** [Full name], [Department], [Faculty/University], Indonesia.  
-**Email:** [corresponding email]
+**Corresponding author:** Akbar Rezy Hanara Setiyawan, Department of Informatics, Faculty of Engineering, Universitas Negeri Surabaya, Surabaya, Indonesia.
+**Email:** akbar.23335@mhs.unesa.ac.id
 
 ## Abstract
 
@@ -37,11 +37,11 @@ Prediksi PM2.5 per jam sulit dievaluasi karena model dapat terlihat bermanfaat j
 
 ## 1. INTRODUCTION
 
-PM2.5 is an important air-quality indicator whose concentration can change substantially across time and location. Short-horizon forecasting may support monitoring and operational decision-making, but model evaluation must distinguish performance on familiar stations from performance on stations excluded from training. A model that performs well only on stations seen during training does not necessarily provide useful evidence for deployment at another monitoring location.
+PM2.5 is an important air-quality indicator whose concentration can change substantially across time and location; this variability is also affected by sensor characteristics and calibration conditions [1], [8]. Short-horizon forecasting may support monitoring and operational decision-making, but model evaluation must distinguish performance on familiar stations from performance on stations excluded from training. A model that performs well only on stations seen during training does not necessarily provide useful evidence for deployment at another monitoring location.
 
 Persistence is a necessary baseline in this setting. For short horizons, the latest observation can already be a strong forecast because adjacent PM2.5 observations are temporally correlated. Therefore, a complex model should be judged by its improvement over persistence rather than by its absolute error alone. A same-hour-previous-day baseline, referred to here as diurnal persistence, provides an additional comparison when the required observation is available.
 
-Previous studies have used machine learning, deep learning, spatiotemporal models, multiple stations, and OpenAQ data for air-quality prediction [1]–[5]. These studies differ in temporal resolution, predictors, geographical coverage, target definition, and validation design. Consequently, their reported scores cannot be compared directly with this study. The combination of multiple horizons, persistence, and multiple stations is also not claimed as methodological novelty.
+Previous studies have used deep learning, random forests, hybrid models, spatiotemporal models, and multiple stations for air-quality prediction [2]–[7]. These studies differ in temporal resolution, predictors, geographical coverage, target definition, and validation design. Consequently, their reported scores cannot be compared directly with this study. The combination of multiple horizons, persistence, and multiple stations is also not claimed as methodological novelty.
 
 This study focuses on an empirical question: how much improvement over persistence is obtained by the tested Spark MLlib regressors when the forecast is evaluated at held-out stations and at later temporal blocks? The contributions are limited to: (1) an openly documented evaluation design for an OpenAQ Indonesia snapshot; (2) comparison of Linear Regression and Random Forest with persistence and diurnal persistence across four exact-hour horizons; (3) held-out-station results that exclude test stations from training; and (4) station-level and temporal-block robustness analyses that make the dependence structure explicit.
 
@@ -55,11 +55,11 @@ The study does not propose a new algorithm, does not claim Spark superiority, an
 
 ### 2.1 Dataset and OpenAQ Snapshot
 
-The dataset was obtained from OpenAQ API v3 through the hourly sensor resource `/v3/sensors/{sensor_id}/hours`, which provides hourly mean values [6]. The local raw snapshot contains 182,546 long-format rows from 83 OpenAQ locations, observed from 1 January 2025 to 2 December 2026 UTC. Of these rows, 175,586 have parameter `pm25`. The processed table contains 76 locations after preprocessing.
+The dataset was obtained from OpenAQ API v3 through the hourly sensor resource `/v3/sensors/{sensor_id}/hours`, which provides hourly mean values [9]. The local raw snapshot contains 182,546 long-format rows from 83 OpenAQ locations, observed from 1 January 2025 to 2 December 2026 UTC. Of these rows, 175,586 have parameter `pm25`. The processed table contains 76 locations after preprocessing.
 
 The exact snapshot is described in `docs/openaq_snapshot_manifest.json`, including row counts, timestamp range, parameter counts, file size, and SHA-256 hash. The raw CSV is not tracked in Git. Current location metadata for all 83 locations was retrieved from `/v3/locations/{location_id}` and stored in `docs/openaq_location_metadata.json`. This metadata is query-time metadata rather than historical provenance. Because the raw CSV does not retain `sensor_id`, current sensor candidates cannot be linked conclusively to each historical observation.
 
-OpenAQ states that hourly values are mean values from measurements and that licensing depends on the original data provider [6]–[8]. The study therefore reports prediction performance for the observed snapshot and does not interpret the values as equivalent reference-monitor measurements or as population exposure estimates.
+OpenAQ states that hourly values are mean values from measurements and that licensing depends on the original data provider [9]–[11]. Independent sensor-quality literature likewise warns that particulate-matter measurements require attention to calibration and environmental conditions [1], [8]. The study therefore reports prediction performance for the observed snapshot and does not interpret the values as equivalent reference-monitor measurements or as population exposure estimates.
 
 ### 2.2 Preprocessing and Feature Construction
 
@@ -78,7 +78,7 @@ The primary baseline is persistence, which predicts the target using PM2.5 at th
 
 ### 2.4 Temporal and Held-Out-Station Evaluation
 
-For each horizon, valid forecast origins are ordered by time. The 60th and 80th percentiles are used as temporal cutoffs. Training origins end one full horizon before the applicable cutoff, creating an embargo so that a training target does not cross the test boundary.
+For each horizon, valid forecast origins are ordered by time. The 60th and 80th percentiles are used as temporal cutoffs. Training origins end one full horizon before the applicable cutoff, creating an embargo so that a training target does not cross the test boundary. This time-ordered design avoids treating dependent observations as exchangeable; blocked validation is generally more appropriate than ordinary random cross-validation for forecasting tasks [12].
 
 Two temporal tests are reported:
 
@@ -95,7 +95,7 @@ The primary metrics are mean absolute error (MAE) and root mean square error (RM
 \mathrm{MAE\ skill}=1-\frac{\mathrm{MAE}_{model}}{\mathrm{MAE}_{baseline}}.
 \]
 
-Station-level uncertainty uses paired bootstrap resampling with stations as the sampling unit and 2,000 replicates. This avoids treating every hourly observation as an independent replicate. A separate temporal robustness analysis aggregates absolute-error sums by station and date, then performs a seven-day moving-block bootstrap with 5,000 replicates. All stations observed on a sampled date are retained together. The resulting interval is conditional on the evaluated stations and test dates; it is not an external validation interval or a national-population confidence interval.
+Station-level uncertainty uses paired bootstrap resampling with stations as the sampling unit and 2,000 replicates. This avoids treating every hourly observation as an independent replicate. A separate temporal robustness analysis aggregates absolute-error sums by station and date, then performs a seven-day moving-block bootstrap with 5,000 replicates. Block resampling preserves short-range dependence more explicitly than independently resampling individual observations [13]. All stations observed on a sampled date are retained together. The resulting interval is conditional on the evaluated stations and test dates; it is not an external validation interval or a national-population confidence interval.
 
 ### 2.6 Research Workflow
 
@@ -123,7 +123,9 @@ Temporal cutoff and horizon embargo
             Temporal-block bootstrap
 ```
 
-This flowchart should be redrawn as a native Word figure for the final MALCOM submission. The final figure caption should be placed below the figure according to the template.
+**Figure 1. Research workflow.** The final Word version should place the generated workflow illustration below this caption, using `reports/manuscript_figures/figure1_research_workflow.png`.
+
+![Research workflow](../reports/manuscript_figures/figure1_research_workflow.png)
 
 ## 3. RESULTS AND DISCUSSION
 
@@ -158,6 +160,10 @@ The raw snapshot contains 83 locations and 175,586 PM2.5 rows. Preprocessing ret
 
 Random Forest improves over persistence at every horizon in the held-out-station evaluation. The largest average improvement occurs at six hours, followed by three hours. The one-hour improvement is small, although all five fold-level point estimates are positive. The 24-hour improvement is also positive but less consistent according to the station-level interval check.
 
+**Figure 2. MAE skill by horizon.** The figure compares the held-out-station and two temporal evaluations; it is generated from `pm25_regression_metrics.csv` and should be placed after Table 2 in the Word manuscript.
+
+![MAE skill by horizon](../reports/manuscript_figures/figure2_mae_skill_by_horizon.png)
+
 Compared with diurnal persistence, Random Forest achieves mean MAE skill of 46.2%, 15.7%, 7.1%, and 6.5% for 1-, 3-, 6-, and 24-hour horizons. The relatively high one-hour result should not be interpreted as a universal advantage over all forecasting baselines: it is calculated on the paired subset where the 24-hour-prior observation is available. At 24 hours the two persistence definitions coincide.
 
 ### 3.3 Temporal Results
@@ -186,6 +192,10 @@ The temporal results preserve the main pattern from the held-out-station evaluat
 
 The temporal-block intervals remain above zero for the reported percentile ranges, although the late-period interval at one hour is relatively close to zero. This supports a positive conditional skill estimate across the observed test dates, but it does not establish that the same interval would hold for a new period, a new provider, or the national monitoring population.
 
+**Figure 3. Seven-day temporal-block bootstrap intervals.** Error bars show the conditional 95% intervals stored in `pm25_temporal_robustness_summary.csv`.
+
+![Temporal-block bootstrap intervals](../reports/manuscript_figures/figure3_temporal_block_bootstrap_ci.png)
+
 ### 3.5 Discussion
 
 The results answer the first research question affirmatively for the tested snapshot: both the point estimates and the temporal-block bootstrap results show improvement over persistence at all four horizons for Random Forest. The improvement is horizon-dependent rather than monotonic. It peaks at six hours and decreases at 24 hours, suggesting that the tested historical and cyclic features add the most value at intermediate horizons in this dataset.
@@ -212,52 +222,63 @@ The contribution is an empirical comparison and evaluation design, not a new for
 
 ## REFERENCES
 
-> The following list is a working reference list. Every entry must be checked against the publisher or DOI page and cited consistently in the final manuscript. The final MALCOM manuscript should use the journal’s required IEEE formatting.
+> The scholarly references below were selected from 2021–2024, with DOI and openly accessible full text. OpenAQ documentation is listed separately because it is the primary data-source documentation and does not use a DOI. The citation-to-location map is in `docs/reference_usage_map.md`.
 
-[1] D. A. Safira, H. Kuswanto, and M. Ahsan, “Improving the Forecast Accuracy of PM2.5 Using SETAR-Tree Method: Case Study in Jakarta, Indonesia,” *Atmosphere*, vol. 16, no. 1, Art. no. 23, 2025, doi: 10.3390/atmos16010023.
+[1] M. R. Giordano, C. Malings, S. N. Pandis, A. A. Presto, V. F. McNeill, D. M. Westervelt, M. Beekmann, and R. Subramanian, “From low-cost sensors to high-quality data: A summary of challenges and best practices for effectively calibrating low-cost particulate matter mass sensors,” *Journal of Aerosol Science*, vol. 158, Art. no. 105833, 2021, doi: 10.1016/j.jaerosci.2021.105833.
 
-[2] I. G. N. M. Jaya and H. Folmer, “High-Resolution Spatiotemporal Forecasting with Missing Observations Including an Application to Daily Particulate Matter 2.5 Concentrations in Jakarta Province, Indonesia,” *Mathematics*, vol. 12, no. 18, Art. no. 2899, 2024, doi: 10.3390/math12182899.
+[2] P. Muthukumar, K. Nagrecha, D. Comer, C. F. Calvert, N. Amini, J. Holm, and M. Pourhomayoun, “PM2.5 air pollution prediction through deep learning using multisource meteorological, wildfire, and heat data,” *Atmosphere*, vol. 13, no. 5, Art. no. 822, 2022, doi: 10.3390/atmos13050822.
 
-[3] S. Febrian and S. D. Permai, “PM2.5 Index Prediction in Central Jakarta Using Pollution and Meteorological Data With CNN-LSTM,” *E3S Web of Conferences*, vol. 680, Art. no. 00067, 2025, doi: 10.1051/e3sconf/202568000067.
+[3] D. Li, J. Liu, and Y. Zhao, “Prediction of multi-site PM2.5 concentrations in Beijing using CNN-Bi LSTM with CBAM,” *Atmosphere*, vol. 13, no. 10, Art. no. 1719, 2022, doi: 10.3390/atmos13101719.
 
-[4] K. Khati and D. Khati, “Forecasting Hourly PM2.5 Changes at Two Monitoring Stations in Kathmandu with Open Data: Explainable Machine Learning Benchmarked Against Persistence,” EarthArXiv preprint, 2026, doi: 10.31223/X58811.
+[4] H. S. Kim, K. M. Han, J. Yu, J. Kim, K. Kim, and H. Kim, “Development of a CNN+LSTM hybrid neural network for daily PM2.5 prediction,” *Atmosphere*, vol. 13, no. 12, Art. no. 2124, 2022, doi: 10.3390/atmos13122124.
 
-[5] S. Shukla and G. Goel, “Does a Station Graph Help? Multi-Horizon PM2.5 Forecasting at Twelve Beijing Monitoring Stations,” *International Journal of Computer Sciences and Engineering*, vol. 14, no. 11, pp. 27–37, 2026, doi: 10.26438/ijcse.v14i11.7606.
+[5] X. Ma, T. Chen, R. Ge, F. Xv, C. Cui, and J. Li, “Prediction of PM2.5 concentration using spatiotemporal data with machine learning models,” *Atmosphere*, vol. 14, no. 10, Art. no. 1517, 2023, doi: 10.3390/atmos14101517.
 
-[6] OpenAQ, “Measurements,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/measurements. [Accessed: Dec. 9, 2026].
+[6] M. W. M. Esager and K. D. Ünlü, “Forecasting air quality in Tripoli: An evaluation of deep learning models for hourly PM2.5 surface mass concentrations,” *Atmosphere*, vol. 14, no. 3, Art. no. 478, 2023, doi: 10.3390/atmos14030478.
 
-[7] OpenAQ, “Frequently Asked Questions,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/about/faq. [Accessed: Dec. 9, 2026].
+[7] R. Rakholia, Q. Le, K. Vu, B. Q. Ho, and R. S. Carbajo, “Accurate PM2.5 urban air pollution forecasting using multivariate ensemble learning accounting for evolving target distributions,” *Chemosphere*, vol. 364, Art. no. 143097, 2024, doi: 10.1016/j.chemosphere.2024.143097.
 
-[8] OpenAQ, “Licenses,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/licenses. [Accessed: Dec. 9, 2026].
+[8] A. Kar, M. Ahmed, A. A. May, and H. T. K. Le, “High spatio-temporal resolution predictions of PM2.5 using low-cost sensor data,” *Atmospheric Environment*, vol. 326, Art. no. 120486, 2024, doi: 10.1016/j.atmosenv.2024.120486.
 
-[9] World Health Organization, *WHO Global Air Quality Guidelines: Particulate Matter (PM2.5 and PM10), Ozone, Nitrogen Dioxide, Sulfur Dioxide and Carbon Monoxide*. Geneva, Switzerland: WHO, 2021.
+[12] S. Liu and D. J. Zhou, “Using cross-validation methods to select time series models: Promises and pitfalls,” *British Journal of Mathematical and Statistical Psychology*, vol. 77, no. 2, pp. 337–355, 2024, doi: 10.1111/bmsp.12330.
+
+[13] Ł. Sroka, “Applying block bootstrap methods in silver prices forecasting,” *Econometrics. Ekonometria. Advances in Applied Data Analysis*, vol. 26, no. 2, 2022, doi: 10.15611/eada.2022.2.02.
+
+[9] OpenAQ, “Measurements,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/measurements. [Accessed: Dec. 9, 2026].
+
+[10] OpenAQ, “Frequently Asked Questions,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/about/faq. [Accessed: Dec. 9, 2026].
+
+[11] OpenAQ, “Licenses,” OpenAQ Documentation. [Online]. Available: https://docs.openaq.org/resources/licenses. [Accessed: Dec. 9, 2026].
+
 
 ## AUTHOR BIBLIOGRAPHY
 
-### [Author 1]
+### Akbar Rezy Hanara Setiyawan
 
 **[Insert author photo.]**  
-[Write a brief biography covering affiliation, research interests, and relevant experience.]
+NIM: 23051204335. [Write a brief biography covering affiliation, research interests, and relevant experience.]
 
-### [Author 2]
-
-**[Insert author photo.]**  
-[Write a brief biography covering affiliation, research interests, and relevant experience.]
-
-### [Author 3]
+### Erkhamuddin Abadan
 
 **[Insert author photo.]**  
-[Write a brief biography covering affiliation, research interests, and relevant experience.]
+NIM: 23051204333. [Write a brief biography covering affiliation, research interests, and relevant experience.]
 
-### [Author 4]
+### Sakti Maulana Hidayatullah
 
 **[Insert author photo.]**  
-[Write a brief biography covering affiliation, research interests, and relevant experience.]
+NIM: 23051204322. [Write a brief biography covering affiliation, research interests, and relevant experience.]
+
+### Rizqi Sabililhaq
+
+**[Insert author photo.]**  
+NIM: 23051204345. [Write a brief biography covering affiliation, research interests, and relevant experience.]
 
 ## Submission Checklist
 
-- [ ] Replace all author, affiliation, email, biography, and photo placeholders.
-- [ ] Redraw the workflow as a native Word figure and add a figure caption below it.
+- [x] Replace author names and record NIMs.
+- [x] Replace affiliation and corresponding author email.
+- [ ] Replace author biography and photo placeholders.
+- [x] Generate workflow, MAE-skill, and temporal-bootstrap figures from stored results; place them in Word with captions below.
 - [ ] Convert tables to the MALCOM Word format; keep table title above each table.
 - [ ] Verify every citation and reference using the publisher/DOI record.
 - [ ] Add original-provider attribution required by OpenAQ metadata and source terms.
